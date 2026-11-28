@@ -1,5 +1,5 @@
 ---
-status: partial
+status: diagnosed
 phase: 01-playback-engine-walking-skeleton
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md, 01-06-SUMMARY.md, 01-07-SUMMARY.md, 01-08-SUMMARY.md, 01-09-SUMMARY.md, 01-10-SUMMARY.md, 01-11-SUMMARY.md, 01-12-SUMMARY.md, 01-13-SUMMARY.md, 01-VERIFICATION.md]
 mode: mvp
@@ -513,14 +513,18 @@ blocked: 2
 ```yaml
 - gap_id: G-01-3
   truth: "Lock the screen. Pause, play and stop from the lock screen and the notification. Each works. After Stop the notification disappears."
-  status: failed
+  status: device_check_pending
   reason: "User reported: control from notification works as expected but there is no contols on the lock screen, it is running on android 15, the phone is hammer iron 6"
   severity: major
   test: 3
   device: "Hammer Iron 6, Android 15"
   notes: "Owner follow-up: lock-screen notifications are set to the least restrictive option (conversations, default and silent). Another music player that showed lock-screen controls on a Motorola Edge 60 shows none on this phone either, so it is likely a device or skin limitation. Diagnose before fixing; re-test on another phone."
-  artifacts: []  # Filled by diagnosis
-  missing: []    # Filled by diagnosis
+  root_cause: "Not an app defect. On Android 13+ the lock-screen player is SystemUI's universal media player moved to the keyguard. eRadioto provides a public MediaStyle notification with an active session token, PLAY/PAUSE/STOP actions and metadata, and the shade card and resumption card both work on this phone. SystemUI shows the lock-screen player only when Settings.Secure.media_controls_lock_screen is on, face bypass is off and the keyguard is showing. A second player also lacks lock-screen controls on this phone, so a device setting or OEM skin is the likely cause."
+  artifacts: []
+  missing: []
+  disposition: "no code fix; confirm on device"
+  recheck: "adb shell settings get secure media_controls_lock_screen (0 means off; enable 'Show media on lock screen'); check face unlock does not skip the lock screen; re-test on a near-stock Android 13-15 phone. Reopen as an app bug if another player shows lock-screen controls on the Hammer and eRadioto does not."
+  debug_session: .planning/debug/lock-screen-media-controls-missing.md
 - gap_id: G-01-6
   truth: "Now-playing artist and title show in correct Cyrillic in the notification and appear right after playback starts, without waiting for the next song (01-08 D5)."
   status: failed
@@ -528,16 +532,35 @@ blocked: 2
   severity: minor
   test: 6
   notes: "Cyrillic itself is correct. Two symptoms: (1) the notification shows only the artist, not artist + title; (2) a title sent before the first ready snapshot is dropped, matching REVIEW info finding \"ICY title before first ready dropped with no replay\" (01-08 _readySeenForGeneration)."
-  artifacts: []  # Filled by diagnosis
-  missing: []    # Filled by diagnosis
+  root_cause: "Two app bugs. (1) mediaItemFor puts only the artist part in MediaItem.artist and the full 'Artist - Title' in displaySubtitle; Android 13+ media controls (shade, lock screen) and car displays read TITLE/DISPLAY_TITLE and ARTIST, and androidx MediaMetadataCompat.getDescription ignores DISPLAY_SUBTITLE when DISPLAY_TITLE is empty, so the song title is never shown. (2) RadioAudioHandler._onIcyTitle drops any ICY title that arrives before the generation's first ready snapshot. Media3 1.4.1 emits the first StreamTitle while BUFFERING; Icecast sends the current song in the first metadata block (18-54 ms after headers on 4 release streams), then zero-length blocks, so the current song never shows until the next one."
+  artifacts:
+    - path: "lib/features/playback/engine/media_session_mapping.dart"
+      issue: "lines 65-80: artist = nowPlaying.artist ?? nowPlaying.text; full line only in displaySubtitle, which Android does not display"
+    - path: "lib/features/playback/engine/radio_audio_handler.dart"
+      issue: "lines 586-589: pre-ready titles return early and are not held; flag set in _onSnapshot 557-559, reset on generation change 409-413"
+    - path: "test/features/playback/engine/media_session_mapping_test.dart"
+      issue: "line 202 asserts the artist-only behaviour"
+    - path: "test/features/playback/engine/radio_audio_handler_test.dart"
+      issue: "lines 469-497 assert pre-ready titles are dropped"
+  missing:
+    - "While Playing with now-playing, set MediaItem.artist to the full now-playing text; keep title = station name; optionally displayTitle = station name and displaySubtitle = text"
+    - "Hold the latest pre-ready ICY title per generation (e.g. IcyTitle? _pendingIcy), clear it on every generation change, and replay it through parseIcyTitle/_setNowPlaying on the generation's first ready snapshot"
+    - "Rewrite the two tests: pre-ready title shown at ready; held title discarded on generation change; older-generation title never shown"
+    - "Revise the 01-08 decisions in STATE.md that state pre-ready titles are dropped and artist = artist ?? text"
+  debug_session: .planning/debug/now-playing-artist-only-and-late.md
 - gap_id: G-01-7
   truth: "While playing, the status bar shows the white eRadioto radio icon (ic_stat_radio) in a release build (01-07 D6)."
-  status: failed
+  status: resolved
   reason: "User reported: language and lagest font size are ok, havent tested the talkback and there is no status bar icon at all"
   severity: major
   test: 7
   device: "Hammer Iron 6, Android 15"
   notes: "Bulgarian strings and the largest font size are OK. TalkBack is not tested yet. No status-bar icon at all, not even a square. Check whether other media apps show one on this phone (it may be the skin, as with G-01-3), and confirm ic_stat_radio reaches the release build and the notification small icon."
-  artifacts: []  # Filled by diagnosis
-  missing: []    # Filled by diagnosis
+  root_cause: "Expected Android behaviour, not a defect. Since Android 11, SystemUI moves every MediaStyle notification with a session token out of the notification list into the media player card (MediaCoordinator filter), and the status bar only draws icons for notifications still in the list. No media app shows a status-bar icon (reproduced with eRadioto and Chrome on stock API 35). ic_stat_radio survives R8 and is attached to the notification; it shows as the white radio at the media card's top-left. Neither notification permission nor channel importance changes this."
+  artifacts: []
+  missing: []
+  resolved_by: "diagnosis: expectation corrected (01-07 D6 was a pre-Android-11 expectation)"
+  resolved_at: 2026-11-28
+  corrected_truth: "On Android 11+, the media card in the shade (and on the lock screen where shown) shows the white eRadioto radio, not a square. The status-bar icon is only expected on Android 10 and below."
+  debug_session: .planning/debug/status-bar-icon-missing.md
 ```
