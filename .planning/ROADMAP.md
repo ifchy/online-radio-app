@@ -24,7 +24,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### Phase 1: Playback Engine & Walking Skeleton
 
-**Goal**: A user on a physical Android phone can start a Bulgarian station and it keeps playing on its own through screen-off, background, calls, headphone changes, network switches and dead primary streams. The live edge, correct Cyrillic now-playing and media controls all work.
+**Goal**: As a listener in Bulgaria, I want to start a Bulgarian station on my Android phone and have it keep playing on its own through screen-off, calls, headphone changes, network switches and dead primary streams, with live audio, correct Cyrillic now-playing and working media controls, so that I can listen without having to babysit the app.
 **Mode:** mvp
 **Depends on**: Nothing (first phase)
 **Owner decisions**: ✓ resolved 2026-09-25 — package ID `bg.izk.radio`, app name "eRadioto"
