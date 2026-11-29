@@ -86,7 +86,7 @@ Tap the app → hear the last Bulgarian station within ~3 seconds, and playback 
 - **Infrastructure**: no backend in v1; static hosting only (raw GitHub / jsDelivr / GitHub Pages)
 - **Security**: repo is public — never commit signing keys, keystores or secrets
 - **Content rights**: only stations' own official, publicly offered streams; link to their websites; honour removal requests promptly
-- **SDK levels**: support older budget phones as far as the stack reasonably allows; target the API level Google Play currently requires
+- **SDK levels**: minSdk 26 (Android 8.0, owner decision 2026-11-29); target the API level Google Play currently requires
 - **Privacy**: no personal data collected, no tracking in v1; any crash reporting must be disclosed in Data safety + privacy policy
 - **Accessibility**: TalkBack labels on all controls, large-text support, sufficient contrast, big touch targets on the player
 - **Battery**: no wake-locks when not playing; stop the foreground service when playback stops
@@ -103,6 +103,7 @@ Tap the app → hear the last Bulgarian station within ~3 seconds, and playback 
 | No ads in v1; banner-only later, ≥ 30-day users, never interstitials | Trust, retention, respectful UX | — Pending |
 | App name: **eRadioto** | Owner choice 2026-09-25. Generic ("the radio"), no station brand → clear of Play impersonation review. Search should also match "еРадиото"/"eradioto". Store title can add keywords, e.g. "eRadioto – Радио онлайн България". Trademark/Play availability check still to do before release | ✓ Decided |
 | Android package ID: **`bg.izk.radio`** | Owner choice 2026-09-25. Neutral (independent of app name, so the name can still change); permanent once published. Used by `flutter create` in Phase 1 | ✓ Decided |
+| Minimum Android 8.0 (minSdk 26), raised from 24 | Owner decision 2026-11-29 after UAT. On Android 8+ the system performs volume ducking itself, which removes review finding CR-01 (duck volume stuck at 0.3 after a mid-duck reload, API 24/25 only). Android 7 is a very small share of active phones, and the owner does not want to support or test it | ✓ Decided |
 | Publish as personal account vs Идев ЕООД | Personal accounts need 12 testers × 14 days closed test; organisation needs D-U-N-S | — Pending (owner, blocks store release) |
 | Crash reporting in v1 | Options: none / Firebase Crashlytics / Sentry; affects privacy policy + Data safety | — Pending (owner) |
 | Repository visibility | Currently public; implies strict secret hygiene | — Pending (owner) |
