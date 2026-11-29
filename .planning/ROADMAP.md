@@ -37,7 +37,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. A phone call with the screen off pauses the radio, and it resumes after hang-up. Navigation prompts duck the audio. Unplugging headphones or disconnecting Bluetooth pauses it. Resuming after a 5-minute user pause plays live audio, not stale buffer. Nothing restarts playback that the user paused or stopped.
   5. The app installs on Android 8.0 (minSdk 26, raised from 24 on 2026-11-29) through current Android (target 36). Every PR runs `flutter analyze` and `flutter test` in CI, version tags produce a signed release AAB, and no key or secret exists in the public repo. The first-launch date is stored on the very first run, and no tracking SDK is present.
 
-**Plans**: 13/13 plans executed (8 waves)
+**Plans**: 13/15 plans executed (10 waves; 01-14 and 01-15 are gap closure from UAT and verification)
 
 Plans:
 **Wave 1**
@@ -76,6 +76,14 @@ Plans:
 **Wave 8** *(blocked on Wave 7 completion)*
 
 - [x] 01-13-PLAN.md — Calls, ducking, unplug and other media apps handled like a radio; Wi-Fi lock; Stop leaves nothing running
+
+**Wave 9** *(gap closure, blocked on Wave 8 completion)*
+
+- [ ] 01-14-PLAN.md — Android 8.0+ only (minSdk 26, owner decision) in build, CI and release; a reload during a navigation prompt no longer leaves the radio quiet (verification gap CR-01)
+
+**Wave 10** *(gap closure, blocked on Wave 9 completion)*
+
+- [ ] 01-15-PLAN.md — Now-playing shows the full "Artist - Title" line, and the song in progress appears at once on a mid-song start (UAT G-01-6)
 
 **UI hint**: yes
 **Notes**: This is the heaviest phase. It holds the explicit playback state machine (including `Interrupted(transient)`), the FGS policy, the stall watchdog, reconnect with backoff and jitter, fallback rotation, the `.pls`/`.m3u` resolver, cp1251 repair, the Wi-Fi lock check, the `PlayContext`/next-prev engine API and the media-ID scheme. `/gsd-plan-phase 1` should run with research (strong flag). Record the unlisted FGS demo video as soon as background playback works, because Play needs it for the declaration in Phase 4. If the phase proves too big for one verified increment, split it with `/gsd-phase --insert` into a skeleton part and a resilience part.
