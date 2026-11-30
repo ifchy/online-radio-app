@@ -2160,6 +2160,74 @@ void main() {
         expect(t.commands, contains(const SetVolume(1.0)));
         expect(t.next.ducked, isFalse);
       });
+
+      // CR-01: every Load re-activates audio_session (just_audio's play()),
+      // which rebuilds its focus closure with a fresh duck flag, so the end
+      // of a duck that began before the reload arrives as gainAfterPause.
+      for (final MapEntry(key: label, value: make) in active.entries) {
+        test('$label while ducked + gainAfterPause ends the duck with '
+            'SetVolume(1.0) and no load (CR-01)', () {
+          final ducked = _run(
+            make(),
+            const FocusChanged(FocusChange.duckBegin),
+          ).next;
+          expect(ducked.ducked, isTrue);
+          final t = _run(
+            ducked,
+            const FocusChanged(FocusChange.gainAfterPause),
+          );
+          expect(t.commands, [const SetVolume(1.0)]);
+          expect(t.next.ducked, isFalse);
+          expect(t.next.status, ducked.status);
+          expect(t.next.generation, ducked.generation);
+          expect(loadsAndResolves(t.commands), 0);
+        });
+      }
+
+      test('a reload during a duck, then the gain reported as '
+          'gainAfterPause, restores full volume (CR-01)', () {
+        final s = playing();
+        final ducked = _run(s, const FocusChanged(FocusChange.duckBegin)).next;
+
+        // The stream drops: Reconnecting with a zero-second backoff.
+        final drop = _run(ducked, PlayerFailed(ducked.generation, 0));
+        expect(drop.next.status, isA<Reconnecting>());
+        expect(drop.next.ducked, isTrue);
+        final backoff = drop.commands.whereType<StartTimer>().singleWhere(
+          (c) => c.kind == TimerKind.backoff,
+        );
+        expect(backoff.duration, Duration.zero);
+
+        // The retry reloads (on a device this re-activates audio_session).
+        final retry = _run(
+          drop.next,
+          TimerFired(TimerKind.backoff, backoff.generation),
+        );
+        expect(retry.next.status, isA<Connecting>());
+        expect(retry.commands.whereType<Resolve>(), hasLength(1));
+        expect(retry.next.ducked, isTrue);
+
+        final gain = _run(
+          retry.next,
+          const FocusChanged(FocusChange.gainAfterPause),
+        );
+        expect(gain.commands, [const SetVolume(1.0)]);
+        expect(gain.next.ducked, isFalse);
+        expect(gain.next.status, retry.next.status);
+        expect(gain.next.generation, retry.next.generation);
+        expect(loadsAndResolves(gain.commands), 0);
+      });
+
+      test('gainAfterPause in an active state with no duck changes nothing '
+          '(CR-01)', () {
+        for (final make in active.values) {
+          final s = make();
+          expect(s.ducked, isFalse);
+          final t = _run(s, const FocusChanged(FocusChange.gainAfterPause));
+          expect(t.commands, isEmpty);
+          expect(t.next, s);
+        }
+      });
     });
 
     group('after a user pause or stop, and in an error, focus, noisy and '

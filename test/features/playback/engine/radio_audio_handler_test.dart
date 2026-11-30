@@ -2032,6 +2032,32 @@ void main() {
       });
     });
 
+    test('a reload during a navigation prompt: the prompt end, reported as '
+        'gainAfterPause, restores 1.0 without a new load (CR-01)', () {
+      fakeAsync((async) {
+        final handler = playing(async);
+        focus(async, FocusChange.duckBegin);
+        expect(player.volumes, [0.3]);
+
+        // The stream drops during the prompt; the zero-second retry reloads.
+        // On a device that Load re-activates audio_session, so the prompt's
+        // end is reported as a pause-type gain.
+        player.emitFailure(generation: player.lastLoad.generation);
+        async.elapse(Duration.zero);
+        expect(player.loads, hasLength(2));
+        ready(async);
+        expect(handler.status, isA<Playing>());
+        final stops = player.stopCalls;
+
+        focus(async, FocusChange.gainAfterPause);
+        expect(player.volumes, [0.3, 1.0]);
+        expect(handler.status, isA<Playing>());
+        expect(player.loads, hasLength(2));
+        expect(player.stopCalls, stops);
+        expect(session.releaseCalls, 0);
+      });
+    });
+
     test('pause during a duck restores full volume for the next play', () {
       fakeAsync((async) {
         final handler = playing(async);
