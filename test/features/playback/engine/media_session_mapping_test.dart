@@ -189,8 +189,8 @@ void main() {
       text: 'Артист - Песен',
     );
 
-    test('Playing: the title stays the station name, the ICY text is the '
-        'subtitle and the artist is the artist', () {
+    test('Playing: the title stays the station name and the artist and '
+        'subtitle are the full ICY line (G-01-6)', () {
       final item = mediaItemFor(
         _station,
         rows['Playing']!.status,
@@ -198,8 +198,11 @@ void main() {
         nowPlaying: song,
       );
       expect(item.title, 'БГ Радио');
+      // Android 13+ controls, cars and the legacy notification show TITLE +
+      // ARTIST, never DISPLAY_SUBTITLE, so ARTIST carries the whole line.
+      expect(item.artist, 'Артист - Песен');
       expect(item.displaySubtitle, 'Артист - Песен');
-      expect(item.artist, 'Артист');
+      expect(item.displayTitle, isNull);
       expect(item.id, StationMediaId(_station.id).format());
       expect(item.isLive, isTrue);
     });

@@ -371,7 +371,7 @@ void main() {
     }
 
     test('a Cyrillic ICY title shows under the station name on the '
-        'notification, and the engine publishes it', () async {
+        'notification, and the engine publishes it (G-01-6)', () async {
       final handler = noHttpHandler();
       final generation = await startPlaying(handler, direct);
 
@@ -381,7 +381,7 @@ void main() {
       final item = handler.mediaItem.value!;
       expect(item.title, 'direct');
       expect(item.displaySubtitle, 'Артист - Песен');
-      expect(item.artist, 'Артист');
+      expect(item.artist, 'Артист - Песен');
       const expected = NowPlaying(
         artist: 'Артист',
         title: 'Песен',
@@ -391,21 +391,19 @@ void main() {
       expect(await AudioServiceEngine(handler).nowPlaying.first, expected);
     });
 
-    test(
-      'mojibake from a windows-1251 stream is published as Cyrillic',
-      () async {
-        final handler = noHttpHandler();
-        final generation = await startPlaying(handler, cyrillic);
+    test('mojibake from a windows-1251 stream is published as Cyrillic '
+        '(G-01-6)', () async {
+      final handler = noHttpHandler();
+      final generation = await startPlaying(handler, cyrillic);
 
-        player.emitIcy('Àðòèñò - Ïåñåí', generation: generation);
-        await pumpEventQueue();
+      player.emitIcy('Àðòèñò - Ïåñåí', generation: generation);
+      await pumpEventQueue();
 
-        expect(handler.mediaItem.value?.title, 'cyrillic');
-        expect(handler.mediaItem.value?.artist, 'Артист');
-        expect(handler.mediaItem.value?.displaySubtitle, 'Артист - Песен');
-        expect(handler.nowPlaying?.artist, 'Артист');
-      },
-    );
+      expect(handler.mediaItem.value?.title, 'cyrillic');
+      expect(handler.mediaItem.value?.artist, 'Артист - Песен');
+      expect(handler.mediaItem.value?.displaySubtitle, 'Артист - Песен');
+      expect(handler.nowPlaying?.artist, 'Артист');
+    });
 
     test('the charset comes from the stream that is playing: cp1251 repairs '
         'a short mojibake that an auto stream leaves alone', () async {
@@ -467,31 +465,49 @@ void main() {
       });
 
       test(
-        'an ICY title that arrives before the load is ready is ignored',
+        'a title sent before the load is ready (a mid-song start) shows '
+        'in full at ready, in a single notification redraw (G-01-6)',
         () async {
           final handler = noHttpHandler();
           await handler.playFromMediaId(_mediaId(direct));
           final generation = player.lastLoad.generation;
 
-          // The native player can replay the previous source's ICY state
-          // right after a load, stamped with the new generation.
-          player.emitIcy('Стара - Песен', generation: generation);
+          // Media3 delivers the song in progress while still buffering, and the
+          // server sends it only once, on connect.
+          player.emitIcy('Артист - Песен', generation: generation);
           await pumpEventQueue();
+          // Held, not shown yet.
           expect(handler.nowPlaying, isNull);
+          expect(handler.status, isA<Connecting>());
 
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.skip(1).listen(items.add);
+          addTearDown(sub.cancel);
           player.emitSnapshot(
             PlayerProcessingState.ready,
             playing: true,
             generation: generation,
           );
           await pumpEventQueue();
-          expect(handler.status, isA<Playing>());
-          expect(handler.nowPlaying, isNull);
-          expect(handler.mediaItem.value?.displaySubtitle, isNull);
 
-          // After ready, titles of this load are shown.
+          expect(handler.status, isA<Playing>());
+          expect(
+            handler.nowPlaying,
+            const NowPlaying(
+              artist: 'Артист',
+              title: 'Песен',
+              text: 'Артист - Песен',
+            ),
+          );
+          expect(items, hasLength(1));
+          expect(items.single?.title, 'direct');
+          expect(items.single?.artist, 'Артист - Песен');
+          expect(items.single?.displaySubtitle, 'Артист - Песен');
+
+          // After ready, a new title of this load shows at once.
           player.emitIcy('Нова - Песен', generation: generation);
           await pumpEventQueue();
+          expect(handler.mediaItem.value?.artist, 'Нова - Песен');
           expect(handler.mediaItem.value?.displaySubtitle, 'Нова - Песен');
         },
       );
