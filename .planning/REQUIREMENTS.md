@@ -29,7 +29,7 @@ Requirements for initial release (milestone v1.0). Each maps to exactly one road
 - [ ] **STRM-02**: User can play HLS (`.m3u8`) streams, including HLS served under non-`.m3u8` URLs
 - [ ] **STRM-03**: User can play stations whose URL is a `.pls` or `.m3u` playlist (resolved to the real stream URL by the app)
 - [ ] **STRM-04**: User can play plain `http://` streams in release builds, while all app-owned traffic (catalogue, Radio Browser API, logos) is HTTPS-only
-- [ ] **STRM-05**: User sees "now playing" artist/title from ICY metadata when the station provides it, with correct Cyrillic (windows-1251 repair) and no stale title after switching stations
+- [x] **STRM-05**: User sees "now playing" artist/title from ICY metadata when the station provides it, with correct Cyrillic (windows-1251 repair) and no stale title after switching stations
 
 ### Catalogue
 
@@ -152,7 +152,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | STRM-02 | Phase 1 | Gaps Found |
 | STRM-03 | Phase 1 | Gaps Found |
 | STRM-04 | Phase 1 | Gaps Found |
-| STRM-05 | Phase 1 | Gaps Found |
+| STRM-05 | Phase 1 | Complete |
 | CAT-01 | Phase 2 | Pending |
 | CAT-02 | Phase 2 | Pending |
 | CAT-03 | Phase 2 | Pending |

@@ -3,17 +3,17 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 01
 current_phase_name: Playback Engine & Walking Skeleton
-status: executing
-stopped_at: Completed 01-14-PLAN.md
-last_updated: "2026-11-30T04:25:57.596Z"
+status: verifying
+stopped_at: Completed 01-15-PLAN.md
+last_updated: "2026-11-30T04:31:45.330Z"
 last_activity: 2026-11-30
 last_activity_desc: Phase 01 execution started
-state_head: 816efe47370f854c937faad301f83a3521803e19
+state_head: 592a15e43e4e098ffcd9f356983e049987b3e873
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 15
-  completed_plans: 14
+  completed_plans: 15
 ---
 
 # Project State
@@ -29,7 +29,7 @@ See: .planning/PROJECT.md (updated 2026-09-24)
 
 Phase: 01 (Playback Engine & Walking Skeleton) — EXECUTING
 Plan: 15 of 15 (next: 01-15, now-playing gap closure)
-Status: Ready to execute
+Status: Phase complete — ready for verification
 Last activity: 2026-11-30 — Completed 01-14 (minSdk 26, CR-01 duck fix)
 
 Progress: [█████████░] 93% (14/15 plans in Phase 01)
@@ -73,6 +73,7 @@ Progress: [█████████░] 93% (14/15 plans in Phase 01)
 | Phase 01 P12 | 8 min | 2 tasks | 11 files |
 | Phase 01 P13 | 11 min | 2 tasks | 13 files |
 | Phase 01 P14 | 5 min | 3 tasks | 12 files |
+| Phase 01 P15 | 4 min | 2 tasks | 5 files |
 
 ## Accumulated Context
 
@@ -134,6 +135,8 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-14]: gainAfterPause outside Interrupted ends a duck in progress (SetVolume(1.0) only) and is otherwise ignored; CR-01 defence in depth
 - [Phase 01]: [01-14]: minSdk 26 (Android 8.0) in Gradle, ci.yml and release.yml badging gates (owner decision 2026-11-29)
 - [Phase 01]: [01-14]: Engine-owned audio_session activation (REVIEW CR-01 refactor) not taken; own plan only if Android 17 or a device report needs it
+- [Phase 01]: [01-15]: While Playing, MediaItem.artist = displaySubtitle = full now-playing text (Android TITLE + ARTIST surfaces); displayTitle unset
+- [Phase 01]: [01-15]: Latest pre-ready ICY title per generation held in _pendingIcy, discarded on generation change, replayed through _onIcyTitle at the first ready snapshot before the Playing dispatch (single redraw)
 
 ### Pending Todos
 
@@ -163,6 +166,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-11-30T04:25:57.571Z
-Stopped at: Completed 01-14-PLAN.md
+Last session: 2026-11-30T04:31:39.373Z
+Stopped at: Completed 01-15-PLAN.md
 Resume file: None
