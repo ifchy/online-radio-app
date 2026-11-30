@@ -4,16 +4,16 @@ milestone: v1.0
 current_phase: 01
 current_phase_name: Playback Engine & Walking Skeleton
 status: executing
-stopped_at: Completed 01-13-PLAN.md
-last_updated: "2026-11-29T11:24:17.903Z"
-last_activity: 2026-09-25
-last_activity_desc: Completed 01-13 (audio focus + Wi-Fi lock)
-state_head: e0437554ed05759babfe75c9c217bffa5b8d7fa0
+stopped_at: Completed 01-14-PLAN.md
+last_updated: "2026-11-30T04:25:57.596Z"
+last_activity: 2026-11-30
+last_activity_desc: Phase 01 execution started
+state_head: 816efe47370f854c937faad301f83a3521803e19
 progress:
   total_phases: 4
   completed_phases: 0
   total_plans: 15
-  completed_plans: 13
+  completed_plans: 14
 ---
 
 # Project State
@@ -27,12 +27,12 @@ See: .planning/PROJECT.md (updated 2026-09-24)
 
 ## Current Position
 
-Phase: 01 (Playback Engine & Walking Skeleton) — READY TO EXECUTE
-Plan: 13 of 13 — all complete (01-01 to 01-13); end-of-phase verification and the owner's device matrix are next
+Phase: 01 (Playback Engine & Walking Skeleton) — EXECUTING
+Plan: 15 of 15 (next: 01-15, now-playing gap closure)
 Status: Ready to execute
-Last activity: 2026-09-25 — Completed 01-13 (audio focus + Wi-Fi lock)
+Last activity: 2026-11-30 — Completed 01-14 (minSdk 26, CR-01 duck fix)
 
-Progress: [██████████] 100% (13/13 plans in Phase 01)
+Progress: [█████████░] 93% (14/15 plans in Phase 01)
 
 ## Performance Metrics
 
@@ -72,6 +72,7 @@ Progress: [██████████] 100% (13/13 plans in Phase 01)
 | Phase 01 P11 | 5 min | 2 tasks | 5 files |
 | Phase 01 P12 | 8 min | 2 tasks | 11 files |
 | Phase 01 P13 | 11 min | 2 tasks | 13 files |
+| Phase 01 P14 | 5 min | 3 tasks | 12 files |
 
 ## Accumulated Context
 
@@ -130,6 +131,9 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-13]: EngineState.ducked tracks a duck (0.3); any transition that releases focus while ducked appends SetVolume(1.0), and the resume after a call restores it first (no duckEnd arrives once focus is abandoned)
 - [Phase 01]: [01-13]: The Wi-Fi lock (MethodChannel bg.izk.radio/wifi_lock, WIFI_MODE_FULL_HIGH_PERF, non-reference-counted) is derived in the handler after each transition: held only in Connecting/Playing/Buffering/Reconnecting; the call is awaited only when the value changes so no-command transitions stay synchronous. WifiLockPort is the handler's 7th positional parameter (tests: FakeWifiLockPort)
 - [Phase 01]: [01-13]: onTaskRemoved stops only in Paused/Idle/PlaybackError. The Dart WifiLockChannel treats MissingPluginException as a no-op (engine started without an activity); v1.1 moves the channel into an in-repo plugin
+- [Phase 01]: [01-14]: gainAfterPause outside Interrupted ends a duck in progress (SetVolume(1.0) only) and is otherwise ignored; CR-01 defence in depth
+- [Phase 01]: [01-14]: minSdk 26 (Android 8.0) in Gradle, ci.yml and release.yml badging gates (owner decision 2026-11-29)
+- [Phase 01]: [01-14]: Engine-owned audio_session activation (REVIEW CR-01 refactor) not taken; own plan only if Android 17 or a device report needs it
 
 ### Pending Todos
 
@@ -159,6 +163,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-09-25T20:31:18.465Z
-Stopped at: Completed 01-13-PLAN.md
+Last session: 2026-11-30T04:25:57.571Z
+Stopped at: Completed 01-14-PLAN.md
 Resume file: None
