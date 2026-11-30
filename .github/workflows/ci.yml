@@ -150,7 +150,7 @@ jobs:
             fi
           done
 
-      - name: Release APK targets minSdk 24 and targetSdk 36 (PLAT-01)
+      - name: Release APK targets minSdk 26 and targetSdk 36 (PLAT-01)
         run: |
           : "${ANDROID_HOME:?ANDROID_HOME is not set on this runner}"
           build_tools="$(ls -1 "$ANDROID_HOME/build-tools" | sort -V | tail -n 1)"
@@ -158,8 +158,8 @@ jobs:
           echo "Using $aapt2"
           badging="$("$aapt2" dump badging "$APK")"
           grep -E "^(package|sdkVersion|minSdkVersion|targetSdkVersion)" <<<"$badging"
-          if ! grep -qxE "(sdkVersion|minSdkVersion):'24'" <<<"$badging"; then
-            echo "::error::Release APK minSdk is not 24."
+          if ! grep -qxE "(sdkVersion|minSdkVersion):'26'" <<<"$badging"; then
+            echo "::error::Release APK minSdk is not 26."
             exit 1
           fi
           if ! grep -qx "targetSdkVersion:'36'" <<<"$badging"; then

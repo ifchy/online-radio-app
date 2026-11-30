@@ -98,8 +98,9 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --build-number=${{ github.run_number }}
 
-      # T-02-04. The APK has only v2+ signatures (minSdk 24 turns v1/JAR signing
-      # off), which keytool cannot read, so the APK is checked with apksigner.
+      # T-02-04. The APK has only v2+ signatures (any minSdk of 24 or higher turns
+      # v1/JAR signing off; the app's is 26), which keytool cannot read, so the APK
+      # is checked with apksigner.
       # The AAB is JAR-signed and is checked with keytool. Both must carry a
       # certificate, neither may be the debug certificate, and both must be
       # signed by the same key.
@@ -153,8 +154,8 @@ jobs:
             echo "::error::The APK versionCode is not the run number ${GITHUB_RUN_NUMBER}."
             exit 1
           fi
-          if ! grep -qxE "(sdkVersion|minSdkVersion):'24'" <<<"$badging" || ! grep -qx "targetSdkVersion:'36'" <<<"$badging"; then
-            echo "::error::The APK is not minSdk 24 / targetSdk 36."
+          if ! grep -qxE "(sdkVersion|minSdkVersion):'26'" <<<"$badging" || ! grep -qx "targetSdkVersion:'36'" <<<"$badging"; then
+            echo "::error::The APK is not minSdk 26 / targetSdk 36."
             exit 1
           fi
 
