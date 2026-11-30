@@ -512,6 +512,188 @@ void main() {
         },
       );
 
+      /// Reports the latest load ready and playing.
+      Future<void> readyNow() async {
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: true,
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+      }
+
+      test('a held pre-ready title is dropped when another station starts '
+          'before ready (G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        player.emitIcy(
+          'Артист - Песен',
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+
+        await handler.playFromMediaId(_mediaId(cyrillic));
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.title, 'cyrillic');
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+      });
+
+      test('a held pre-ready title is dropped by a pause before ready '
+          '(G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        player.emitIcy(
+          'Артист - Песен',
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+
+        await handler.pause();
+        await pumpEventQueue();
+        await handler.play();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+
+        // A title sent at the new generation shows.
+        player.emitIcy('Нова - Песен', generation: player.lastLoad.generation);
+        await pumpEventQueue();
+        expect(handler.mediaItem.value?.artist, 'Нова - Песен');
+      });
+
+      test('a held pre-ready title is dropped when the attempt fails before '
+          'ready and the next attempt loads (G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        final failed = player.lastLoad.generation;
+        player.emitIcy('Артист - Песен', generation: failed);
+        await pumpEventQueue();
+
+        player.emitFailure(generation: failed);
+        await pumpEventQueue();
+        expect(player.lastLoad.generation, greaterThan(failed));
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+      });
+
+      test('a pre-ready title stamped with an older generation is never '
+          'shown (G-01-6)', () async {
+        final handler = noHttpHandler();
+        final older = await startPlaying(handler, direct);
+        final emitted = <NowPlaying?>[];
+        final nowSub = handler.nowPlayingStream.listen(emitted.add);
+        addTearDown(nowSub.cancel);
+        final items = <MediaItem?>[];
+        final sub = handler.mediaItem.listen(items.add);
+        addTearDown(sub.cancel);
+
+        await handler.playFromMediaId(_mediaId(cyrillic));
+        expect(handler.status, isA<Connecting>());
+        player.emitIcy('Стара - Песен', generation: older);
+        await pumpEventQueue();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(emitted.whereType<NowPlaying>(), isEmpty);
+        for (final item in items) {
+          expect(item?.artist, isNot(contains('Стара')));
+          expect(item?.displaySubtitle, isNot(contains('Стара')));
+        }
+      });
+
+      test(
+        'only the latest pre-ready title is shown at ready (G-01-6)',
+        () async {
+          final handler = noHttpHandler();
+          await handler.playFromMediaId(_mediaId(direct));
+          final generation = player.lastLoad.generation;
+          player.emitIcy('Първа - Песен', generation: generation);
+          player.emitIcy('Втора - Песен', generation: generation);
+          await pumpEventQueue();
+          expect(handler.nowPlaying, isNull);
+
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.skip(1).listen(items.add);
+          addTearDown(sub.cancel);
+          await readyNow();
+
+          expect(handler.nowPlaying?.text, 'Втора - Песен');
+          expect(items, hasLength(1));
+          expect(items.single?.artist, 'Втора - Песен');
+          expect(items.single?.displaySubtitle, 'Втора - Песен');
+        },
+      );
+
+      for (final (label, junk) in [
+        ("'-'", '-'),
+        ('an empty title', ''),
+        ('no title at all', null),
+        ('the station name', 'direct'),
+        ('a URL', 'https://radio.example/live'),
+      ]) {
+        test('$label as the latest pre-ready title leaves no now-playing line '
+            "at ready, never 'null' (G-01-6)", () async {
+          final handler = noHttpHandler();
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.listen(items.add);
+          addTearDown(sub.cancel);
+          await handler.playFromMediaId(_mediaId(direct));
+          final generation = player.lastLoad.generation;
+          player.emitIcy('Артист - Песен', generation: generation);
+          player.emitIcy(junk, generation: generation);
+          await pumpEventQueue();
+          await readyNow();
+
+          expect(handler.status, isA<Playing>());
+          expect(handler.nowPlaying, isNull);
+          expect(handler.mediaItem.value?.title, 'direct');
+          expect(handler.mediaItem.value?.artist, isNull);
+          expect(handler.mediaItem.value?.displaySubtitle, isNull);
+          for (final item in items) {
+            expect(item?.artist, isNot(contains('null')));
+            expect(item?.displaySubtitle, isNot(contains('null')));
+          }
+        });
+      }
+
+      test('the held title is used once: a later Buffering then ready '
+          'republishes nothing (G-01-6)', () async {
+        final handler = noHttpHandler();
+        final emitted = <NowPlaying?>[];
+        final nowSub = handler.nowPlayingStream.listen(emitted.add);
+        addTearDown(nowSub.cancel);
+        await handler.playFromMediaId(_mediaId(direct));
+        final generation = player.lastLoad.generation;
+        player.emitIcy('Артист - Песен', generation: generation);
+        await pumpEventQueue();
+        await readyNow();
+        expect(handler.nowPlaying?.text, 'Артист - Песен');
+        final shown = emitted.length;
+
+        player.emitSnapshot(
+          PlayerProcessingState.buffering,
+          playing: true,
+          generation: generation,
+        );
+        await pumpEventQueue();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(emitted, hasLength(shown));
+        expect(handler.mediaItem.value?.artist, 'Артист - Песен');
+      });
+
       test(
         'the same title delivered twice publishes the media item once',
         () async {
