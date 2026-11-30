@@ -52,10 +52,16 @@ PlaybackState playbackStateFor(PlaybackStatus status) {
 ///
 /// The title is always the station name, so the notification always shows
 /// which station is playing. Under it goes the same state text the
-/// mini-player shows (D-09) whenever the player is not simply playing. While
-/// Playing, the subtitle is the station's [nowPlaying] text (ICY) and the
-/// artist is its artist, or the whole text when it has none; with no
-/// now-playing value there is no subtitle. Idle has no subtitle.
+/// mini-player shows (D-09) whenever the player is not simply playing, in
+/// both the artist and the subtitle.
+///
+/// While Playing, the artist line carries the whole [nowPlaying] text (ICY,
+/// "Artist - Title"), because Android 13+ media controls, car displays and
+/// the legacy notification (getDescription without DISPLAY_TITLE) show
+/// TITLE + ARTIST and never DISPLAY_SUBTITLE (G-01-6). displaySubtitle
+/// mirrors it, and displayTitle stays unset: it would only switch the legacy
+/// path to the DISPLAY_* fields, which show the same text. With no
+/// now-playing value there is no second line. Idle has no second line.
 MediaItem mediaItemFor(
   Station station,
   PlaybackStatus status,
@@ -65,8 +71,7 @@ MediaItem mediaItemFor(
   final String? artist;
   final String? subtitle;
   if (status is Playing && nowPlaying != null) {
-    artist = nowPlaying.artist ?? nowPlaying.text;
-    subtitle = nowPlaying.text;
+    artist = subtitle = nowPlaying.text;
   } else {
     artist = subtitle = _stateText(status, strings);
   }

@@ -154,10 +154,19 @@ class RadioAudioHandler extends BaseAudioHandler {
   Station? _lastStation;
 
   /// Whether the current generation's load has reported ready. ICY titles
-  /// that arrive earlier are dropped: the native player's ICY state survives
-  /// a load, so an early title can be the previous source's (Pitfall E).
-  /// Reset whenever the state machine moves to a new generation.
+  /// of this generation that arrive earlier are held in [_pendingIcy] and
+  /// shown at that first ready snapshot, not discarded (G-01-6). Reset
+  /// whenever the state machine moves to a new generation.
   bool _readySeenForGeneration = false;
+
+  /// The latest title of the current generation that arrived before that
+  /// generation's first ready snapshot, held so a mid-song start can show
+  /// the song in progress: Media3 delivers the first StreamTitle while still
+  /// buffering, and the servers send it only once, on connect (G-01-6).
+  ///
+  /// Single slot, latest wins (T-15-03). Every generation change discards
+  /// it, so it can never show under another load (T-15-01).
+  IcyTitle? _pendingIcy;
 
   final _recentEvents = ListQueue<DiagnosticEvent>();
   Duration? _lastTimeToAudio;
@@ -408,8 +417,10 @@ class RadioAudioHandler extends BaseAudioHandler {
     _state = next;
     if (next.generation != previous.generation) {
       // A new generation supersedes the current load: its ICY titles are
-      // dropped until the new load reports ready.
+      // held until the new load reports ready, and a title held for the
+      // old load is discarded.
       _readySeenForGeneration = false;
+      _pendingIcy = null;
     }
     final station = next.station;
     if (station != null) _lastStation = station;
@@ -557,6 +568,16 @@ class RadioAudioHandler extends BaseAudioHandler {
     if (snapshot.generation == _state.generation &&
         snapshot.state == PlayerProcessingState.ready) {
       _readySeenForGeneration = true;
+      // Replay the held title before the Playing state is dispatched: the
+      // still-Connecting item shows no title, so nothing is redrawn yet, and
+      // the Playing publish then carries the title, so the notification
+      // redraws once. The replay goes through _onIcyTitle, so the generation
+      // guard and the sanitising parser apply to it too (T-08-01).
+      final pending = _pendingIcy;
+      if (pending != null) {
+        _pendingIcy = null;
+        _onIcyTitle(pending);
+      }
     }
     unawaited(
       _dispatch(
@@ -580,11 +601,17 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// (repaired, sanitised, junk-filtered) ever reaches the media session;
   /// the raw title never does (T-08-01).
   ///
-  /// Titles from a superseded load, or from the current load before its
-  /// first ready snapshot, are dropped (T-08-03). A junk title (null, empty,
-  /// '-', the station name, a URL) parses to null and clears the line.
+  /// Titles from a superseded load are dropped (T-08-03). A title of the
+  /// current load that arrives before its first ready snapshot is held in
+  /// [_pendingIcy] (latest wins) and shown at that snapshot (G-01-6). It
+  /// cannot be the previous source's: JustAudioStreamPlayer.load() awaits
+  /// stop(), which disposes the native player and resets its ICY state,
+  /// before it stamps the new generation. A junk title (null, empty, '-',
+  /// the station name, a URL) parses to null and clears the line.
   void _onIcyTitle(IcyTitle icy) {
-    if (icy.generation != _state.generation || !_readySeenForGeneration) {
+    if (icy.generation != _state.generation) return;
+    if (!_readySeenForGeneration) {
+      _pendingIcy = icy;
       return;
     }
     final station = _state.station;
