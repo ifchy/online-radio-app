@@ -837,7 +837,8 @@ class PlaybackStateMachine {
         startStreamIndex: start,
         budget: state.budget.reset(),
         // Focus is still held (a new station is not a new focus request),
-        // so a duck in progress ends with its duckEnd.
+        // so a duck in progress ends with its duckEnd, or with a
+        // gainAfterPause when the load re-activated the session (CR-01).
         ducked: state.ducked,
       ),
       [
@@ -1347,7 +1348,11 @@ class PlaybackStateMachine {
   /// - transientLoss (a phone call) in Connecting, Playing, Buffering or
   ///   Reconnecting: Interrupted.
   /// - gainAfterPause in Interrupted: a fresh load at the live edge (D-11).
-  ///   Anywhere else it is ignored (PLAY-10).
+  ///   Elsewhere it ends a duck in progress (volume back to 1.0, nothing
+  ///   else) and is otherwise ignored (PLAY-10). CR-01: every Load
+  ///   re-activates audio_session through just_audio's play(), which
+  ///   rebuilds its focus closure with a fresh duck flag, so the end of a
+  ///   duck that began before the reload can arrive as a pause-type gain.
   /// - permanentLoss (another media app): Paused with focus released, like
   ///   a user pause; no gain ever follows it.
   /// - duckBegin / duckEnd: the volume goes to [duckVolume] and back; the
@@ -1367,6 +1372,8 @@ class PlaybackStateMachine {
     FocusChange.gainAfterPause =>
       state.status is Interrupted
           ? _resumeAfterInterruption(state, now)
+          : state.ducked
+          ? Transition(state.copyWith(ducked: false), const [SetVolume(1.0)])
           : _unchanged(state),
     FocusChange.permanentLoss => _pause(state),
     FocusChange.duckBegin =>

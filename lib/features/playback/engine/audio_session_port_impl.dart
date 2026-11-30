@@ -12,9 +12,11 @@ import 'ports.dart';
 ///   `handleInterruptions: false`, so the engine is their single owner
 ///   (ARCHITECTURE Anti-Pattern 3).
 ///
-/// On API 26+ the system ducks music by itself without telling the app, so
-/// duck events mostly arrive on API 24/25; handling them with a volume
-/// change therefore never ducks twice.
+/// The app's minSdk is 26 (Android 8.0). bootstrap configures the music()
+/// recipe, which sets no will-pause-when-ducked value, so Android ducks the
+/// player itself and normally sends no duck callback. Duck events reach the
+/// app only where the framework leaves ducking to it, and handling them
+/// with a volume change therefore never ducks twice.
 class AudioSessionPortImpl implements AudioSessionPort {
   AudioSessionPortImpl();
 
@@ -52,6 +54,10 @@ class AudioSessionPortImpl implements AudioSessionPort {
 /// | LOSS_TRANSIENT_CAN_DUCK       | begin, duck          | duckBegin      |
 /// | GAIN after a pause-type loss  | end, pause           | gainAfterPause |
 /// | GAIN after a duck             | end, duck            | duckEnd        |
+///
+/// After a re-activation between a duck and its gain, the gain arrives as
+/// (end, pause) and maps to gainAfterPause, which the reducer treats as the
+/// duck's end while ducked (CR-01).
 ///
 /// An end of an `unknown` interruption is ignored: after AUDIOFOCUS_LOSS
 /// Android says the app "won't ever receive an AUDIOFOCUS_GAIN", and the
