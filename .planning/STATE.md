@@ -30,7 +30,7 @@ See: .planning/PROJECT.md (updated 2026-09-24)
 Phase: 01 (Playback Engine & Walking Skeleton) — EXECUTING
 Plan: 16 of 16 (all plans executed; next: phase verification of gap CR-02)
 Status: Executing Phase 01
-Last activity: 2026-12-13 — Completed 01-16 (CR-02 engine-owned audio focus, stay paused on refusal; IN-11)
+Last activity: 2026-12-13 - Completed quick task 261213-tmi: keep resume after hang-up when a station is tapped mid-call
 
 Progress: [██████████] 100% (16/16 plans in Phase 01)
 
@@ -162,6 +162,12 @@ None yet.
   - No stream is proven cp1251, because the byte probe was not run.
   - Display order to confirm: the owner's N-JOY message listed Хоризонт last, but the plan's order (Хоризонт first) was kept.
 - [Phase 2]: Owner hand-curation of stream URLs and native-speaker review of the шльокавица table and search golden tests run alongside development
+
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261213-tmi | Keep resume after hang-up when a station is tapped mid-call (owner decision; supersedes the 01-16 Interrupted-start rule) | 2026-12-13 | 2831476 | [261213-tmi-keep-resume-after-hang-up-when-a-station](./quick/261213-tmi-keep-resume-after-hang-up-when-a-station/) |
 
 ## Deferred Items
 
