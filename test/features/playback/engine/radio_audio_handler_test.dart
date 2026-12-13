@@ -2643,28 +2643,67 @@ void main() {
         });
       });
 
-      test('a station tapped during a call while the radio waits it out '
-          '(Interrupted) gives the waiting request back, is refused and stays '
-          'paused; the call-end gain starts nothing (CR-02)', () {
-        fakeAsync((async) {
-          final handler = playingA(async);
-          focus(async, FocusChange.transientLoss);
-          expect(handler.status, isA<Interrupted>());
-          session.grantFocus = false;
-          unawaited(handler.playFromMediaId(_mediaId(b)));
-          async.flushMicrotasks();
-          expect(handler.status, PlaybackStatus.paused(station: b));
-          expect(player.loads, hasLength(1));
-          expect(session.androidRequests, 2);
-          expect(session.holdsFocus, isFalse);
-          expect(handler.playbackState.value.playing, isFalse);
+      final picks = <String, Future<void> Function(RadioAudioHandler)>{
+        'tapped in the app or the car': (h) => h.playFromMediaId(_mediaId(b)),
+        'headset, Bluetooth or car next': (h) => h.skipToNext(),
+        'headset, Bluetooth or car previous': (h) => h.skipToPrevious(),
+      };
 
-          focus(async, FocusChange.gainAfterPause);
-          async.elapse(const Duration(minutes: 10));
-          expect(player.loads, hasLength(1));
-          expect(handler.status, PlaybackStatus.paused(station: b));
+      for (final MapEntry(key: label, value: pick) in picks.entries) {
+        test('a station picked while Interrupted ($label) during a call stays '
+            'Interrupted on the new station with no focus request, then plays '
+            'after hang-up with one load (owner decision 2026-12-13, CR-02, '
+            'D-11)', () {
+          fakeAsync((async) {
+            final handler = playingA(async);
+            focus(async, FocusChange.transientLoss);
+            expect(handler.status, PlaybackStatus.interrupted(station: a));
+
+            // The call holds focus: a request reaching Android is refused.
+            session.grantFocus = false;
+            final activations = session.activateCalls;
+            final releases = session.releaseCalls;
+            final requests = session.androidRequests;
+            final resolves = resolver.resolveCalls.length;
+
+            unawaited(pick(handler));
+            async.flushMicrotasks();
+            expect(handler.status, PlaybackStatus.interrupted(station: b));
+            expect(player.loads, hasLength(1));
+            expect(resolver.resolveCalls, hasLength(resolves));
+            expect(session.activateCalls, activations);
+            expect(session.releaseCalls, releases);
+            expect(session.holdsFocus, isTrue);
+            expect(handler.playbackState.value.playing, isTrue);
+            expect(
+              handler.playbackState.value.processingState,
+              AudioProcessingState.buffering,
+            );
+            expect(handler.mediaItem.value?.id, _mediaId(b));
+            expect(handler.mediaItem.value?.title, b.name);
+            expect(handler.mediaItem.value?.displaySubtitle, 'Interrupted');
+            expect(wifiLock.held, isFalse);
+
+            async.elapse(const Duration(minutes: 10));
+            expect(handler.status, PlaybackStatus.interrupted(station: b));
+            expect(player.loads, hasLength(1));
+
+            focus(async, FocusChange.gainAfterPause);
+            expect(player.loads, hasLength(2));
+            expect(player.lastLoad.uri, b.streams.first.url);
+            expect(session.activateCalls, activations);
+            expect(session.releaseCalls, releases);
+            expect(session.androidRequests, requests);
+
+            ready(async);
+            expect(
+              handler.status,
+              isA<Playing>().having((p) => p.station, 'station', b),
+            );
+            expect(session.holdsFocus, isTrue);
+          });
         });
-      });
+      }
 
       test('a focus request that throws is handled as a refusal: Paused, '
           'nothing loads and nothing is held (CR-02)', () {

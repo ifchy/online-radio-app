@@ -2472,54 +2472,139 @@ void main() {
       }
     });
 
-    test('a station tapped while Interrupted gives the waiting request back '
-        'and asks again, with nothing resolved or loaded (CR-02)', () {
+    test('a station picked while Interrupted switches to it and stays '
+        'Interrupted, with focus kept and not requested and nothing loaded '
+        '(owner decision 2026-12-13, CR-02, D-11)', () {
       final s = interrupted();
       expect(s.focusHeld, isTrue);
-      final t = _run(s, UserPlay(_single));
-      final g = t.next.generation;
-      expect(t.next.focusHeld, isFalse);
-      expect(t.commands, [
-        const CancelAllTimers(),
-        const StopTransport(),
-        const ClearNowPlaying(),
-        const ReleaseFocus(),
-        RequestFocus(g),
-      ]);
-      final granted = _run(t.next, FocusGranted(g));
-      expect(granted.next.focusHeld, isTrue);
-      expect(granted.commands.last, Resolve(_only, g));
-    });
-
-    test('a station tapped while Interrupted during the call is refused: '
-        'Paused, and the call-end gain starts nothing (CR-02)', () {
-      final t = _run(interrupted(), UserPlay(_single));
-      final denied = _run(t.next, FocusDenied(t.next.generation)).next;
-      expect(denied.status, PlaybackStatus.paused(station: _single));
-      final gain = _run(denied, const FocusChanged(FocusChange.gainAfterPause));
-      expect(gain.next, same(denied));
-      expect(gain.commands, isEmpty);
-    });
-
-    test('a station tapped while Interrupted and ducked: the volume is '
-        'restored with the release (CR-02, CR-01)', () {
-      final ducked = _run(
-        playingOn1(),
-        const FocusChanged(FocusChange.duckBegin),
-      ).next;
-      expect(ducked.ducked, isTrue);
-      final t = _run(interrupted(ducked), UserPlay(_single));
-      final g = t.next.generation;
+      expect(s.lastWorkingStreamIndex, 1);
+      final ctx = PlayContext.list([_single.id, _three.id]);
+      final t = _run(s, UserPlay(_single, context: ctx));
+      expect(t.next.status, PlaybackStatus.interrupted(station: _single));
+      expect(t.next.station, _single);
+      expect(t.next.context, same(ctx));
+      expect(t.next.generation, s.generation + 1);
+      expect(t.next.startStreamIndex, 0);
+      expect(t.next.streamIndex, 0);
+      expect(t.next.lastWorkingStreamIndex, isNull);
+      expect(t.next.everPlayed, isFalse);
+      expect(t.next.candidates, isEmpty);
+      expect(t.next.focusHeld, isTrue);
       expect(t.next.ducked, isFalse);
-      expect(t.commands, [
+      expect(t.commands, const [
+        CancelAllTimers(),
+        ClearNowPlaying(),
+        StopTransport(),
+      ]);
+      expect(
+        t.commands.where(
+          (c) =>
+              c is Resolve ||
+              c is Load ||
+              c is StartTimer ||
+              c is RequestFocus ||
+              c is ReleaseFocus,
+        ),
+        isEmpty,
+      );
+      expect(playbackStateFor(t.next.status).playing, isTrue);
+
+      for (final answer in [
+        FocusGranted(t.next.generation),
+        FocusDenied(t.next.generation),
+      ]) {
+        final a = _run(t.next, answer);
+        expect(a.next, same(t.next), reason: '$answer');
+        expect(a.commands, isEmpty, reason: '$answer');
+      }
+
+      final clamped = _run(s, UserPlay(_single, startStreamIndex: 7)).next;
+      expect(clamped.startStreamIndex, 0);
+      expect(clamped.streamIndex, 0);
+    });
+
+    test('a station picked while Interrupted starts after hang-up from its own '
+        'start stream, with one Resolve and no focus request (owner decision '
+        '2026-12-13, CR-02, D-11)', () {
+      final s = interrupted();
+      expect(s.lastWorkingStreamIndex, 1);
+      final picked = _run(s, UserPlay(_three, startStreamIndex: 2)).next;
+
+      for (final stale in <EngineEvent>[
+        PlayerStateChanged(
+          s.generation,
+          PlayerProcessingState.ready,
+          playing: true,
+        ),
+        TimerFired(TimerKind.connect, s.generation),
+        PlayerFailed(s.generation, 0),
+      ]) {
+        final t = _run(picked, stale);
+        expect(t.next, same(picked), reason: '$stale');
+        expect(t.commands, isEmpty, reason: '$stale');
+      }
+
+      final g = _run(picked, const FocusChanged(FocusChange.gainAfterPause));
+      expect(
+        g.next.status,
+        PlaybackStatus.connecting(station: _three, streamIndex: 2, round: 0),
+      );
+      expect(g.commands, [
         const CancelAllTimers(),
         const StopTransport(),
         const ClearNowPlaying(),
-        const ReleaseFocus(),
-        RequestFocus(g),
-        const SetVolume(1.0),
+        StartTimer(TimerKind.connect, _timeout, g.next.generation),
+        Resolve(_s2, g.next.generation),
       ]);
+      expect(
+        g.commands.where((c) => c is RequestFocus || c is ReleaseFocus),
+        isEmpty,
+      );
+      expect(g.next.focusHeld, isTrue);
+      expect(g.next.everPlayed, isFalse);
+
+      final paused = _run(picked, const UserPause());
+      expect(paused.next.status, PlaybackStatus.paused(station: _three));
+      expect(paused.commands, stopAll);
+      expect(paused.next.focusHeld, isFalse);
+      final stopped = _run(picked, const UserStop());
+      expect(stopped.next.status, isA<Idle>());
+      expect(stopped.commands, stopAll);
     });
+
+    test(
+      'a station picked while Interrupted and ducked keeps the duck like the '
+      'call did; the gain restores full volume before the new station '
+      'resolves (owner decision 2026-12-13, CR-02, D-11)',
+      () {
+        final ducked = _run(
+          playingOn1(),
+          const FocusChanged(FocusChange.duckBegin),
+        ).next;
+        expect(ducked.ducked, isTrue);
+        final t = _run(interrupted(ducked), UserPlay(_single));
+        expect(t.next.ducked, isTrue);
+        expect(t.commands, const [
+          CancelAllTimers(),
+          ClearNowPlaying(),
+          StopTransport(),
+        ]);
+
+        final gain = _run(
+          t.next,
+          const FocusChanged(FocusChange.gainAfterPause),
+        );
+        expect(gain.next.ducked, isFalse);
+        expect(gain.commands, [
+          const SetVolume(1.0),
+          const CancelAllTimers(),
+          const StopTransport(),
+          const ClearNowPlaying(),
+          StartTimer(TimerKind.connect, _timeout, gain.next.generation),
+          Resolve(_only, gain.next.generation),
+        ]);
+      },
+    );
 
     test('the gain after a call resumes without a new request (CR-02, '
         'D-11)', () {
