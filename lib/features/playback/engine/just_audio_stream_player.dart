@@ -10,13 +10,17 @@ import 'ports.dart';
 /// - Interruptions (focus loss, becoming noisy) are owned by the engine, not
 ///   by just_audio, so they cannot resume playback behind its back.
 /// - The source type comes from the resolved kind, never from the extension.
+/// - The engine requests audio focus through AudioSessionPort before a
+///   start, and just_audio never activates the session, so a refused
+///   request can never be answered from audio_session's stored request by
+///   a later load (CR-02).
 class JustAudioStreamPlayer implements StreamPlayer {
   JustAudioStreamPlayer({required String userAgent})
     : _player = AudioPlayer(
         userAgent: userAgent,
         useProxyForRequestHeaders: false,
         handleInterruptions: false,
-        handleAudioSessionActivation: true,
+        handleAudioSessionActivation: false,
         audioLoadConfiguration: const AudioLoadConfiguration(
           androidLoadControl: AndroidLoadControl(
             bufferForPlaybackDuration: Duration(milliseconds: 1000),
@@ -100,7 +104,10 @@ class JustAudioStreamPlayer implements StreamPlayer {
     }
     if (_generation != generation) return;
     // Never await play(): it completes only on pause, stop or completion.
-    unawaited(_player.play());
+    // It completes with an error when the platform play fails; such
+    // failures reach the engine through errorStream (PlayerFailed) or, if
+    // none arrives, through the connect timer (WR-07).
+    _player.play().ignore();
   }
 
   @override

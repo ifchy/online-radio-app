@@ -48,6 +48,10 @@ import 'state_machine.dart';
 ///   the station is given up when the retry budget (D-10) is used up
 ///   (PLAY-07).
 /// - Focus is released on pause, stop and error (Pitfall F).
+/// - The engine owns audio focus. A start that does not own it asks Android
+///   after Connecting is published (Pitfall G) and resolves and loads only
+///   after the grant. A refusal is given back at once and ends Paused
+///   (CR-02, owner decision 2026-12-13).
 /// - The Wi-Fi lock is derived from the state after every transition: held
 ///   in Connecting, Playing, Buffering and Reconnecting, released otherwise
 ///   (PLAT-03, PLAT-06). A swipe from recents while nothing plays stops the

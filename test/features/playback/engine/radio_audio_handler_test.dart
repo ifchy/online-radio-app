@@ -2341,120 +2341,126 @@ void main() {
     });
   });
 
-  group('audio focus belongs to the engine: Play during a phone call stays '
-      'paused (CR-02, PLAY-05, owner decision 2026-12-13), under fakeAsync', () {
-    final a = Station(
-      id: StationId.debug('focus-a'),
-      name: 'Фокус А',
-      nameLatin: 'Fokus A',
-      streams: [
-        StationStream(
-          url: Uri.parse('https://cr02.example/a-primary.mp3'),
-          kind: StreamKind.progressive,
-        ),
-        StationStream(
-          url: Uri.parse('https://cr02.example/a-fallback.mp3'),
-          kind: StreamKind.progressive,
-        ),
-      ],
-    );
-    final b = Station(
-      id: StationId.debug('focus-b'),
-      name: 'Фокус Б',
-      nameLatin: 'Fokus B',
-      streams: [
-        StationStream(
-          url: Uri.parse('https://cr02.example/b.mp3'),
-          kind: StreamKind.progressive,
-        ),
-      ],
-    );
-    final cr02Directory = StationDirectory([a, b]);
-
-    late FakeStreamResolver resolver;
-
-    /// Built inside the fakeAsync zone; no jitter.
-    RadioAudioHandler handlerWith() {
-      resolver = FakeStreamResolver();
-      final handler = RadioAudioHandler(
-        player,
-        session,
-        cr02Directory,
-        resolver,
-        _english,
-        connectivity,
-        wifiLock,
-        reconnectPolicy: ReconnectPolicy(Random(0), jitter: 0),
+  group(
+    'audio focus belongs to the engine: Play during a phone call stays '
+    'paused (CR-02, PLAY-05, owner decision 2026-12-13), under fakeAsync',
+    () {
+      final a = Station(
+        id: StationId.debug('focus-a'),
+        name: 'Фокус А',
+        nameLatin: 'Fokus A',
+        streams: [
+          StationStream(
+            url: Uri.parse('https://cr02.example/a-primary.mp3'),
+            kind: StreamKind.progressive,
+          ),
+          StationStream(
+            url: Uri.parse('https://cr02.example/a-fallback.mp3'),
+            kind: StreamKind.progressive,
+          ),
+        ],
       );
-      addTearDown(handler.dispose);
-      return handler;
-    }
+      final b = Station(
+        id: StationId.debug('focus-b'),
+        name: 'Фокус Б',
+        nameLatin: 'Fokus B',
+        streams: [
+          StationStream(
+            url: Uri.parse('https://cr02.example/b.mp3'),
+            kind: StreamKind.progressive,
+          ),
+        ],
+      );
+      final cr02Directory = StationDirectory([a, b]);
 
-    /// Station a tapped in the app while a phone call holds focus.
-    RadioAudioHandler refused(FakeAsync async) {
-      final handler = handlerWith();
-      async.flushMicrotasks();
-      session.grantFocus = false;
-      unawaited(handler.playFromMediaId(_mediaId(a)));
-      async.flushMicrotasks();
-      return handler;
-    }
+      late FakeStreamResolver resolver;
 
-    test('the fake session answers like audio_session 0.2.4: a refused '
-        'request stays stored and is answered true without asking Android '
-        'until release() (CR-02)', () async {
-      final fake = FakeAudioSessionPort()..grantFocus = false;
-      expect(await fake.activate(), isFalse);
-      expect(fake.androidRequests, 1);
-      expect(fake.requestCached, isTrue);
-      expect(fake.holdsFocus, isFalse);
+      /// Built inside the fakeAsync zone; no jitter.
+      RadioAudioHandler handlerWith() {
+        resolver = FakeStreamResolver();
+        final handler = RadioAudioHandler(
+          player,
+          session,
+          cr02Directory,
+          resolver,
+          _english,
+          connectivity,
+          wifiLock,
+          reconnectPolicy: ReconnectPolicy(Random(0), jitter: 0),
+        );
+        addTearDown(handler.dispose);
+        return handler;
+      }
 
-      // The CR-02 root: the stored refused request answers true.
-      expect(await fake.activate(), isTrue);
-      expect(fake.androidRequests, 1);
-      expect(fake.holdsFocus, isFalse);
+      /// Station a tapped in the app while a phone call holds focus.
+      RadioAudioHandler refused(FakeAsync async) {
+        final handler = handlerWith();
+        async.flushMicrotasks();
+        session.grantFocus = false;
+        unawaited(handler.playFromMediaId(_mediaId(a)));
+        async.flushMicrotasks();
+        return handler;
+      }
 
-      await fake.release();
-      expect(fake.requestCached, isFalse);
-      expect(await fake.activate(), isFalse);
-      expect(fake.androidRequests, 2);
+      test('the fake session answers like audio_session 0.2.4: a refused '
+          'request stays stored and is answered true without asking Android '
+          'until release() (CR-02)', () async {
+        final fake = FakeAudioSessionPort()..grantFocus = false;
+        expect(await fake.activate(), isFalse);
+        expect(fake.androidRequests, 1);
+        expect(fake.requestCached, isTrue);
+        expect(fake.holdsFocus, isFalse);
 
-      await fake.release();
-      fake.grantFocus = true;
-      expect(await fake.activate(), isTrue);
-      expect(fake.androidRequests, 3);
-      expect(fake.holdsFocus, isTrue);
+        // The CR-02 root: the stored refused request answers true.
+        expect(await fake.activate(), isTrue);
+        expect(fake.androidRequests, 1);
+        expect(fake.holdsFocus, isFalse);
 
-      // The plugin abandons the request itself on AUDIOFOCUS_LOSS.
-      fake.emitFocus(FocusChange.permanentLoss);
-      expect(fake.requestCached, isFalse);
-      expect(fake.holdsFocus, isFalse);
-      expect(fake.activateCalls, 4);
-      await fake.close();
-    });
+        await fake.release();
+        expect(fake.requestCached, isFalse);
+        expect(await fake.activate(), isFalse);
+        expect(fake.androidRequests, 2);
 
-    test('Play tapped in the app during a call: nothing resolves or loads for '
-        '10 minutes, the request is given back and the station shows Paused '
-        '(CR-02)', () {
-      fakeAsync((async) {
-        final handler = refused(async);
-        expect(handler.status, PlaybackStatus.paused(station: a));
-        expect(player.loads, isEmpty);
-        expect(resolver.resolveCalls, isEmpty);
-        expect(session.androidRequests, 1);
-        expect(session.requestCached, isFalse);
-        expect(session.holdsFocus, isFalse);
-        expect(handler.playbackState.value.playing, isFalse);
-        expect(handler.mediaItem.value?.displaySubtitle, 'Paused');
-        expect(wifiLock.held, isFalse);
+        await fake.release();
+        fake.grantFocus = true;
+        expect(await fake.activate(), isTrue);
+        expect(fake.androidRequests, 3);
+        expect(fake.holdsFocus, isTrue);
 
-        async.elapse(const Duration(minutes: 10));
-        expect(player.loads, isEmpty);
-        expect(resolver.resolveCalls, isEmpty);
-        expect(handler.status, PlaybackStatus.paused(station: a));
+        // The plugin abandons the request itself on AUDIOFOCUS_LOSS.
+        fake.emitFocus(FocusChange.permanentLoss);
+        expect(fake.requestCached, isFalse);
+        expect(fake.holdsFocus, isFalse);
+        expect(fake.activateCalls, 4);
+        await fake.close();
       });
-    });
-  });
+
+      test(
+        'Play tapped in the app during a call: nothing resolves or loads for '
+        '10 minutes, the request is given back and the station shows Paused '
+        '(CR-02)',
+        () {
+          fakeAsync((async) {
+            final handler = refused(async);
+            expect(handler.status, PlaybackStatus.paused(station: a));
+            expect(player.loads, isEmpty);
+            expect(resolver.resolveCalls, isEmpty);
+            expect(session.androidRequests, 1);
+            expect(session.requestCached, isFalse);
+            expect(session.holdsFocus, isFalse);
+            expect(handler.playbackState.value.playing, isFalse);
+            expect(handler.mediaItem.value?.displaySubtitle, 'Paused');
+            expect(wifiLock.held, isFalse);
+
+            async.elapse(const Duration(minutes: 10));
+            expect(player.loads, isEmpty);
+            expect(resolver.resolveCalls, isEmpty);
+            expect(handler.status, PlaybackStatus.paused(station: a));
+          });
+        },
+      );
+    },
+  );
 
   group('Wi-Fi lock, focus and the foreground service per state (PLAT-03, '
       'PLAT-06, PLAY-01), under fakeAsync', () {
