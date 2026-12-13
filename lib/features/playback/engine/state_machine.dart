@@ -95,6 +95,7 @@ final class EngineState {
     this.lastBuffered,
     this.flowCheckBaseline,
     this.ducked = false,
+    this.focusHeld = false,
   });
 
   /// Nothing loaded, generation 0.
@@ -162,6 +163,11 @@ final class EngineState {
   /// focus is regained after a call.
   final bool ducked;
 
+  /// Whether Android granted the engine's focus request and the engine has
+  /// not abandoned it since. It stays true through a transient loss
+  /// (Interrupted): the request is still registered and the gain arrives.
+  final bool focusHeld;
+
   /// Whether the network is up, as last reported. The budget clock owns the
   /// flag, so the two can never disagree.
   bool get online => budget.online;
@@ -201,6 +207,7 @@ final class EngineState {
     Object? lastBuffered = _unset,
     Object? flowCheckBaseline = _unset,
     bool? ducked,
+    bool? focusHeld,
   }) => EngineState(
     status: status ?? this.status,
     station: identical(station, _unset) ? this.station : station as Station?,
@@ -228,6 +235,7 @@ final class EngineState {
         ? this.flowCheckBaseline
         : flowCheckBaseline as Duration?,
     ducked: ducked ?? this.ducked,
+    focusHeld: focusHeld ?? this.focusHeld,
   );
 
   @override
@@ -426,6 +434,27 @@ final class BecomingNoisy extends EngineEvent {
   String toString() => 'BecomingNoisy';
 }
 
+/// Android granted the [RequestFocus] issued for [generation] (CR-02).
+final class FocusGranted extends EngineEvent {
+  const FocusGranted(this.generation);
+
+  final int generation;
+
+  @override
+  String toString() => 'FocusGranted(gen $generation)';
+}
+
+/// Android refused the [RequestFocus] issued for [generation], or the
+/// request failed (CR-02). The handler has already given it back.
+final class FocusDenied extends EngineEvent {
+  const FocusDenied(this.generation);
+
+  final int generation;
+
+  @override
+  String toString() => 'FocusDenied(gen $generation)';
+}
+
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
@@ -493,7 +522,25 @@ final class Load extends EngineCommand {
   String toString() => 'Load($resolved, gen $generation)';
 }
 
-/// Abandon audio focus (just_audio never does).
+/// Ask Android for audio focus. The answer comes back as [FocusGranted] or
+/// [FocusDenied] stamped with [generation] (CR-02).
+final class RequestFocus extends EngineCommand {
+  const RequestFocus(this.generation);
+
+  final int generation;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RequestFocus && other.generation == generation;
+
+  @override
+  int get hashCode => Object.hash(RequestFocus, generation);
+
+  @override
+  String toString() => 'RequestFocus(gen $generation)';
+}
+
+/// Abandon audio focus (the engine requested it with [RequestFocus]).
 final class ReleaseFocus extends EngineCommand {
   const ReleaseFocus();
 
@@ -757,6 +804,8 @@ class PlaybackStateMachine {
     // Unplugged headphones or a Bluetooth disconnect: a user-grade pause,
     // never resumed by itself (PLAY-06). Ignored outside an active state.
     BecomingNoisy() => _pause(state),
+    FocusGranted() => _unchanged(state),
+    FocusDenied() => _unchanged(state),
   };
 
   static Transition _unchanged(EngineState state) =>

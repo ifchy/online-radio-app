@@ -115,13 +115,22 @@ enum FocusChange {
   gainAfterPause,
 }
 
-/// Audio focus as the handler needs it. Focus is requested by the player on
-/// play; releasing it is the handler's job (just_audio never abandons focus).
-///
-/// The engine is the single owner of focus and becoming-noisy events:
-/// just_audio runs with `handleInterruptions: false` (ARCHITECTURE
+/// Audio focus as the engine needs it. The engine owns focus: [activate]
+/// requests it before a start that does not own it, and [release] abandons
+/// it. just_audio never touches the session: it runs with session
+/// activation off and `handleInterruptions: false` (CR-02, ARCHITECTURE
 /// Anti-Pattern 3).
+///
+/// The engine is also the single owner of focus changes and becoming-noisy
+/// events.
 abstract interface class AudioSessionPort {
+  /// Requests audio focus and returns whether Android granted it.
+  ///
+  /// A refusal leaves audio_session 0.2.4 holding the refused request, and
+  /// every later call answers true without asking Android until [release].
+  /// A caller must therefore release at once after a refusal (CR-02).
+  Future<bool> activate();
+
   /// Abandons audio focus.
   Future<void> release();
 

@@ -4,8 +4,12 @@ import 'ports.dart';
 
 /// The engine's audio session through audio_session.
 ///
-/// - [release] abandons focus: just_audio requests focus on play but never
-///   abandons it, so the engine must (Pitfall F).
+/// - [activate] requests focus with `setActive(true)` and returns Android's
+///   answer. It is the only focus request in the app: just_audio runs with
+///   session activation off, so a refused request is seen by the engine and
+///   given back at once (CR-02).
+/// - [release] abandons the focus the engine requested with [activate]
+///   (Pitfall F).
 /// - [focusChanges] and [becomingNoisy] come from
 ///   `AudioSession.instance.interruptionEventStream` and
 ///   `becomingNoisyEventStream`. just_audio is built with
@@ -21,6 +25,12 @@ class AudioSessionPortImpl implements AudioSessionPort {
   AudioSessionPortImpl();
 
   static Future<AudioSession> get _session => AudioSession.instance;
+
+  @override
+  Future<bool> activate() async {
+    final session = await _session;
+    return session.setActive(true);
+  }
 
   @override
   Future<void> release() async {

@@ -474,6 +474,27 @@ class RadioAudioHandler extends BaseAudioHandler {
           } catch (_) {
             unawaited(_dispatch(PlayerFailed(generation, -1)));
           }
+        case RequestFocus(:final generation):
+          var granted = false;
+          try {
+            granted = await _session.activate();
+          } catch (error) {
+            _log('$command failed: $error, handled as a refusal');
+          }
+          if (granted) {
+            unawaited(_dispatch(FocusGranted(generation)));
+          } else {
+            unawaited(_dispatch(FocusDenied(generation)));
+            // audio_session 0.2.4 keeps a refused request and answers every
+            // later request true without asking Android. Give it back now,
+            // inside this command, before the queue reduces any other event
+            // (CR-02).
+            try {
+              await _session.release();
+            } catch (error) {
+              _log('release after a refused focus request failed: $error');
+            }
+          }
         case ReleaseFocus():
           await _session.release();
         case StartTimer(:final kind, :final duration, :final generation):
