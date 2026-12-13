@@ -185,7 +185,8 @@ void main() {
     });
 
     test('a failing candidate moves to the next candidate of the same '
-        'stream, with a new generation and a fresh connect timer', () {
+        'stream, with a new generation, a fresh connect timer and '
+        'now-playing cleared (IN-11)', () {
       final c1 = _candidate('http://cdn.example/b');
       final s = _run(
         _started(_three),
@@ -199,13 +200,14 @@ void main() {
         PlaybackStatus.connecting(station: _three, streamIndex: 0, round: 0),
       );
       expect(t.commands, [
+        const ClearNowPlaying(),
         const StartTimer(TimerKind.connect, _timeout, 2),
         Load(c1, 2),
       ]);
     });
 
     test('dead primary: after its last candidate fails, the next stream is '
-        'resolved in the same round', () {
+        'resolved in the same round, with now-playing cleared (IN-11)', () {
       final s = _run(
         _started(_three),
         Resolved(1, [_candidate('http://cdn.example/a')]),
@@ -219,6 +221,7 @@ void main() {
       expect(t.next.candidates, isEmpty);
       expect(t.commands, [
         const StopTransport(),
+        const ClearNowPlaying(),
         InvalidateResolution(_s0),
         const StartTimer(TimerKind.connect, _timeout, 2),
         Resolve(_s1, 2),
@@ -234,20 +237,28 @@ void main() {
       expect(t.next.round, 0);
       expect(t.commands, [
         const StopTransport(),
+        const ClearNowPlaying(),
         InvalidateResolution(_s0),
         const StartTimer(TimerKind.connect, _timeout, 2),
         Resolve(_s1, 2),
       ]);
     });
 
-    test('slow primary: the connect timer moves to the next stream', () {
+    test('slow primary: the connect timer moves to the next stream, with '
+        'now-playing cleared (IN-11)', () {
       final s = _run(
         _started(_three),
         Resolved(1, [_candidate('http://cdn.example/a')]),
       ).next;
       final t = _run(s, const TimerFired(TimerKind.connect, 1));
       expect(t.next.streamIndex, 1);
-      expect(t.commands.last, Resolve(_s1, 2));
+      expect(t.commands, [
+        const StopTransport(),
+        const ClearNowPlaying(),
+        InvalidateResolution(_s0),
+        const StartTimer(TimerKind.connect, _timeout, 2),
+        Resolve(_s1, 2),
+      ]);
     });
 
     test('a load that completes at once counts as a failure', () {

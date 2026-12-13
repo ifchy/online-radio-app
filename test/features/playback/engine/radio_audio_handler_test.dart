@@ -930,6 +930,42 @@ void main() {
       });
     });
 
+    test('a title replayed at a ready-but-not-playing snapshot is cleared '
+        'when the connect timer falls back to the next stream (IN-11)', () {
+      fakeAsync((async) {
+        final handler = handlerWith();
+        unawaited(handler.playFromMediaId(_mediaId(deadPrimary)));
+        async.flushMicrotasks();
+        expect(loadedUris(), [dead.url]);
+        final first = player.lastLoad.generation;
+
+        // The held title is replayed at the first ready snapshot, but the
+        // load never starts playing.
+        player.emitIcy('Артист - Песен', generation: first);
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: false,
+          generation: first,
+        );
+        async.flushMicrotasks();
+        expect(handler.status, isA<Connecting>());
+        expect(handler.nowPlaying?.text, 'Артист - Песен');
+
+        async.elapse(const Duration(seconds: 10));
+        expect(loadedUris(), [dead.url, good.url]);
+        expect(handler.nowPlaying, isNull);
+
+        ready(async);
+        expect(
+          handler.status,
+          PlaybackStatus.playing(station: deadPrimary, streamIndex: 1),
+        );
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+      });
+    });
+
     test('dead primary that fails to resolve: stream 1 is loaded', () {
       fakeAsync((async) {
         final handler = handlerWith();
