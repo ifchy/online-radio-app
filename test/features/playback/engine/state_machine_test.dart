@@ -722,6 +722,9 @@ void main() {
           ),
           PlayerFailed(g, 0),
           for (final kind in TimerKind.values) TimerFired(kind, g),
+          // A grant or refusal never starts a resting station (CR-02).
+          FocusGranted(g),
+          FocusDenied(g),
           const UserPause(),
         ]) {
           final t = _run(s, event);
@@ -2341,6 +2344,299 @@ void main() {
         final t = _run(playing, event);
         expect(t.next, same(playing), reason: '$event');
         expect(t.commands, isEmpty, reason: '$event');
+      }
+    });
+
+    /// _three playing on stream 1 (so lastWorkingStreamIndex is 1).
+    EngineState playingOn1() => _playing(_started(_three, start: 1));
+
+    EngineState interrupted([EngineState? from]) => _run(
+      from ?? playingOn1(),
+      const FocusChanged(FocusChange.transientLoss),
+    ).next;
+
+    /// [s] after a start (UserPlay or UserResume) and its focus answer.
+    EngineState answered(
+      EngineState s,
+      EngineEvent start, {
+      required bool grant,
+    }) {
+      final t = _run(s, start).next;
+      return _run(
+        t,
+        grant ? FocusGranted(t.generation) : FocusDenied(t.generation),
+      ).next;
+    }
+
+    test('Play from Paused during a call: RequestFocus, the refusal stays '
+        'Paused on the stream that last worked; Play after the call resolves '
+        'it (CR-02)', () {
+      final paused = _run(playingOn1(), const UserPause()).next;
+      expect(paused.focusHeld, isFalse);
+      final t = _run(paused, const UserResume());
+      final g = t.next.generation;
+      expect(t.commands, [
+        const CancelAllTimers(),
+        const StopTransport(),
+        const ClearNowPlaying(),
+        RequestFocus(g),
+      ]);
+      final denied = _run(t.next, FocusDenied(g)).next;
+      expect(denied.status, PlaybackStatus.paused(station: _three));
+      expect(denied.lastWorkingStreamIndex, 1);
+
+      final resumed = _run(denied, const UserResume()).next;
+      final granted = _run(resumed, FocusGranted(resumed.generation));
+      expect(granted.commands.last, Resolve(_s1, resumed.generation));
+    });
+
+    test('Play after an error during a call: the refusal is Paused, the '
+        'error is gone and the start stream is kept (CR-02)', () {
+      var failed = _started(_three, start: 2);
+      while (failed.status is Connecting) {
+        failed = _failCurrent(failed);
+      }
+      expect(failed.status, isA<PlaybackError>());
+      final denied = answered(failed, const UserResume(), grant: false);
+      expect(denied.status, PlaybackStatus.paused(station: _three));
+      expect(denied.startStreamIndex, 2);
+
+      final resumed = _run(denied, const UserResume()).next;
+      final granted = _run(resumed, FocusGranted(resumed.generation));
+      expect(granted.commands.last, Resolve(_s2, resumed.generation));
+    });
+
+    test('Play from Idle at stream 2 during a call: Paused; Play after the '
+        'call resolves stream 2 (CR-02)', () {
+      final denied = answered(
+        const EngineState.initial(),
+        UserPlay(_three, startStreamIndex: 2),
+        grant: false,
+      );
+      expect(denied.status, PlaybackStatus.paused(station: _three));
+      final resumed = _run(denied, const UserResume()).next;
+      final granted = _run(resumed, FocusGranted(resumed.generation));
+      expect(granted.commands.last, Resolve(_s2, resumed.generation));
+    });
+
+    test('a start waiting for its answer: pause or stop wins and the late '
+        'grant starts nothing; a new station asks again and only its own '
+        'answer counts (CR-02)', () {
+      for (final command in const [UserPause(), UserStop()]) {
+        final t = _run(waiting(), command);
+        expect(t.commands, stopAll, reason: '$command');
+        final late = _run(t.next, const FocusGranted(1));
+        expect(late.next, same(t.next), reason: '$command');
+        expect(late.commands, isEmpty, reason: '$command');
+      }
+
+      final other = _run(waiting(), UserPlay(_single));
+      final g = other.next.generation;
+      expect(g, 2);
+      expect(other.commands.last, RequestFocus(g));
+      expect(other.commands.whereType<Resolve>(), isEmpty);
+      for (final stale in const [FocusGranted(1), FocusDenied(1)]) {
+        final t = _run(other.next, stale);
+        expect(t.next, same(other.next), reason: '$stale');
+        expect(t.commands, isEmpty, reason: '$stale');
+      }
+      final granted = _run(other.next, FocusGranted(g));
+      expect(granted.commands.last, Resolve(_only, g));
+    });
+
+    test('a refused start never rotates: timer, player, resolve and resolved '
+        'events of its generation change nothing (CR-02)', () {
+      final paused = _run(waiting(), const FocusDenied(1)).next;
+      for (final g in [1, paused.generation]) {
+        for (final event in <EngineEvent>[
+          TimerFired(TimerKind.connect, g),
+          PlayerFailed(g, 0),
+          ResolveFailed(g, StreamResolutionFailure.network),
+          Resolved(g, [_candidate('http://late.example/')]),
+        ]) {
+          final t = _run(paused, event);
+          expect(t.next, same(paused), reason: '$event');
+          expect(t.commands, isEmpty, reason: '$event');
+        }
+      }
+    });
+
+    test('a station tapped while Interrupted gives the waiting request back '
+        'and asks again, with nothing resolved or loaded (CR-02)', () {
+      final s = interrupted();
+      expect(s.focusHeld, isTrue);
+      final t = _run(s, UserPlay(_single));
+      final g = t.next.generation;
+      expect(t.next.focusHeld, isFalse);
+      expect(t.commands, [
+        const CancelAllTimers(),
+        const StopTransport(),
+        const ClearNowPlaying(),
+        const ReleaseFocus(),
+        RequestFocus(g),
+      ]);
+      final granted = _run(t.next, FocusGranted(g));
+      expect(granted.next.focusHeld, isTrue);
+      expect(granted.commands.last, Resolve(_only, g));
+    });
+
+    test('a station tapped while Interrupted during the call is refused: '
+        'Paused, and the call-end gain starts nothing (CR-02)', () {
+      final t = _run(interrupted(), UserPlay(_single));
+      final denied = _run(t.next, FocusDenied(t.next.generation)).next;
+      expect(denied.status, PlaybackStatus.paused(station: _single));
+      final gain = _run(denied, const FocusChanged(FocusChange.gainAfterPause));
+      expect(gain.next, same(denied));
+      expect(gain.commands, isEmpty);
+    });
+
+    test('a station tapped while Interrupted and ducked: the volume is '
+        'restored with the release (CR-02, CR-01)', () {
+      final ducked = _run(
+        playingOn1(),
+        const FocusChanged(FocusChange.duckBegin),
+      ).next;
+      expect(ducked.ducked, isTrue);
+      final t = _run(interrupted(ducked), UserPlay(_single));
+      final g = t.next.generation;
+      expect(t.next.ducked, isFalse);
+      expect(t.commands, [
+        const CancelAllTimers(),
+        const StopTransport(),
+        const ClearNowPlaying(),
+        const ReleaseFocus(),
+        RequestFocus(g),
+        const SetVolume(1.0),
+      ]);
+    });
+
+    test('the gain after a call resumes without a new request (CR-02, '
+        'D-11)', () {
+      final s = interrupted();
+      final t = _run(s, const FocusChanged(FocusChange.gainAfterPause));
+      final g = t.next.generation;
+      expect(t.next.focusHeld, isTrue);
+      expect(t.commands, [
+        const CancelAllTimers(),
+        const StopTransport(),
+        const ClearNowPlaying(),
+        StartTimer(TimerKind.connect, _timeout, g),
+        Resolve(_s1, g),
+      ]);
+    });
+
+    test('a whole session (fallback, drop and reconnect, stall, network '
+        'change, call and resume, a station change while playing) requests '
+        'focus exactly once (CR-02)', () {
+      final commands = <EngineCommand>[];
+      var s = const EngineState.initial();
+      void apply(EngineEvent e) {
+        final t = _run(s, e);
+        commands.addAll(t.commands);
+        s = t.next;
+      }
+
+      void resolveAndPlay() {
+        apply(Resolved(s.generation, [_candidate('http://a.example/')]));
+        apply(
+          PlayerStateChanged(
+            s.generation,
+            PlayerProcessingState.ready,
+            playing: true,
+          ),
+        );
+        expect(s.status, isA<Playing>());
+      }
+
+      apply(UserPlay(_three));
+      apply(FocusGranted(s.generation));
+      // A candidate fails: the next candidate.
+      apply(
+        Resolved(s.generation, [
+          _candidate('http://dead.example/'),
+          _candidate('http://good.example/'),
+        ]),
+      );
+      apply(PlayerFailed(s.generation, 0));
+      apply(
+        PlayerStateChanged(
+          s.generation,
+          PlayerProcessingState.ready,
+          playing: true,
+        ),
+      );
+      expect(s.status, isA<Playing>());
+      // A drop and its backoff retry.
+      apply(PlayerFailed(s.generation, 0));
+      expect(s.status, isA<Reconnecting>());
+      apply(TimerFired(TimerKind.backoff, s.generation));
+      resolveAndPlay();
+      // A stall and its reload.
+      apply(
+        PlayerStateChanged(
+          s.generation,
+          PlayerProcessingState.buffering,
+          playing: true,
+        ),
+      );
+      apply(TimerFired(TimerKind.stall, s.generation));
+      apply(TimerFired(TimerKind.backoff, s.generation));
+      resolveAndPlay();
+      // A network change and the flow check.
+      apply(const ConnectivityChanged(online: true, networkChanged: true));
+      apply(TimerFired(TimerKind.flowCheck, s.generation));
+      expect(s.status, isA<Connecting>());
+      resolveAndPlay();
+      // A call and the gain after it.
+      apply(const FocusChanged(FocusChange.transientLoss));
+      expect(s.status, isA<Interrupted>());
+      apply(const FocusChanged(FocusChange.gainAfterPause));
+      resolveAndPlay();
+      // Another station while playing.
+      apply(UserPlay(_single));
+      resolveAndPlay();
+
+      expect(commands.whereType<RequestFocus>(), hasLength(1));
+      expect(commands.whereType<ReleaseFocus>(), isEmpty);
+      expect(s.focusHeld, isTrue);
+    });
+
+    test('focus is held in Connecting after the grant, Playing, Buffering, '
+        'Reconnecting and Interrupted, and released in Paused, Idle, '
+        'PlaybackError and a start still waiting for its answer (CR-02)', () {
+      final playing = playingOn1();
+      final held = <String, EngineState>{
+        'Connecting after the grant': _started(_three),
+        'Playing': playing,
+        'Buffering': _run(
+          playing,
+          PlayerStateChanged(
+            playing.generation,
+            PlayerProcessingState.buffering,
+            playing: true,
+          ),
+        ).next,
+        'Reconnecting': _run(playing, PlayerFailed(playing.generation, 0)).next,
+        'Interrupted': interrupted(),
+      };
+      var failed = _started(_single);
+      while (failed.status is Connecting) {
+        failed = _failCurrent(failed);
+      }
+      final released = <String, EngineState>{
+        'Paused': _run(playing, const UserPause()).next,
+        'Idle': _run(playing, const UserStop()).next,
+        'Idle (never played)': const EngineState.initial(),
+        'PlaybackError': failed,
+        'Connecting, waiting for the answer': waiting(),
+      };
+      expect(held['Reconnecting']!.status, isA<Reconnecting>());
+      expect(failed.status, isA<PlaybackError>());
+      for (final MapEntry(key: label, value: s) in held.entries) {
+        expect(s.focusHeld, isTrue, reason: label);
+      }
+      for (final MapEntry(key: label, value: s) in released.entries) {
+        expect(s.focusHeld, isFalse, reason: label);
       }
     });
   });

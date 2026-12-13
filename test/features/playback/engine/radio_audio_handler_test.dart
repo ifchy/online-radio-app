@@ -2392,6 +2392,33 @@ void main() {
         return handler;
       }
 
+      void ready(FakeAsync async) {
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: true,
+          generation: player.lastLoad.generation,
+        );
+        async.flushMicrotasks();
+      }
+
+      void focus(FakeAsync async, FocusChange change) {
+        session.emitFocus(change);
+        async.flushMicrotasks();
+      }
+
+      /// Station a playing (focus granted), started from the list [a, b].
+      RadioAudioHandler playingA(FakeAsync async) {
+        final handler = handlerWith();
+        async.flushMicrotasks();
+        handler.playContext = PlayContext.list([a.id, b.id]);
+        unawaited(handler.playFromMediaId(_mediaId(a)));
+        async.flushMicrotasks();
+        ready(async);
+        expect(handler.status, isA<Playing>());
+        expect(session.holdsFocus, isTrue);
+        return handler;
+      }
+
       /// Station a tapped in the app while a phone call holds focus.
       RadioAudioHandler refused(FakeAsync async) {
         final handler = handlerWith();
@@ -2459,6 +2486,191 @@ void main() {
           });
         },
       );
+
+      test('after the call, Play asks Android again and plays; the next call '
+          'pauses it and it resumes after hang-up without a new request '
+          '(CR-02, D-11)', () {
+        fakeAsync((async) {
+          final handler = refused(async);
+          session.grantFocus = true;
+          unawaited(handler.play());
+          async.flushMicrotasks();
+          expect(session.androidRequests, 2);
+          expect(player.loads, hasLength(1));
+          ready(async);
+          expect(handler.status, isA<Playing>());
+          expect(session.holdsFocus, isTrue);
+
+          focus(async, FocusChange.transientLoss);
+          expect(handler.status, isA<Interrupted>());
+          async.elapse(const Duration(minutes: 2));
+          focus(async, FocusChange.gainAfterPause);
+          expect(player.loads, hasLength(2));
+          ready(async);
+          expect(handler.status, isA<Playing>());
+          expect(session.androidRequests, 2);
+          expect(session.activateCalls, 2);
+          expect(session.holdsFocus, isTrue);
+        });
+      });
+
+      final entryPoints =
+          <
+            String,
+            (
+              void Function(FakeAsync, RadioAudioHandler),
+              Future<void> Function(RadioAudioHandler),
+              Station,
+            )
+          >{
+            'notification or Bluetooth Play after a pause': (
+              (async, h) {
+                unawaited(h.pause());
+                async.flushMicrotasks();
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'media card or Bluetooth Play after Stop': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'Play after an error': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+                player.onLoad = (_, generation) => scheduleMicrotask(
+                  () => player.emitFailure(generation: generation),
+                );
+                unawaited(h.playFromMediaId(_mediaId(a)));
+                async.flushMicrotasks();
+                player.onLoad = null;
+                expect(h.status, isA<PlaybackError>());
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'headset or car next after Stop': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+              },
+              (h) => h.skipToNext(),
+              b,
+            ),
+          };
+
+      for (final MapEntry(key: label, value: (before, press, expected))
+          in entryPoints.entries) {
+        test('$label during a call stays paused and loads nothing (CR-02)', () {
+          fakeAsync((async) {
+            final handler = playingA(async);
+            before(async, handler);
+            final loads = player.loads.length;
+            session.grantFocus = false;
+            unawaited(press(handler));
+            async.flushMicrotasks();
+            expect(handler.status, PlaybackStatus.paused(station: expected));
+            expect(player.loads, hasLength(loads));
+            expect(session.holdsFocus, isFalse);
+            expect(session.requestCached, isFalse);
+            expect(handler.playbackState.value.playing, isFalse);
+            expect(wifiLock.held, isFalse);
+            async.elapse(const Duration(minutes: 10));
+            expect(player.loads, hasLength(loads));
+            expect(handler.status, PlaybackStatus.paused(station: expected));
+          });
+        });
+      }
+
+      test('two Play presses in one call, the second while the first request '
+          'is pending, both stay paused: a refused request is never answered '
+          'from the plugin cache (CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          session.grantFocus = false;
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          unawaited(handler.playFromMediaId(_mediaId(b)));
+          async.flushMicrotasks();
+          expect(handler.status, PlaybackStatus.paused(station: b));
+          expect(player.loads, isEmpty);
+          expect(session.androidRequests, 2);
+          expect(session.activateCalls, 2);
+          expect(session.holdsFocus, isFalse);
+          async.elapse(const Duration(minutes: 10));
+          expect(player.loads, isEmpty);
+        });
+      });
+
+      test('a station tapped during a call while the radio waits it out '
+          '(Interrupted) gives the waiting request back, is refused and stays '
+          'paused; the call-end gain starts nothing (CR-02)', () {
+        fakeAsync((async) {
+          final handler = playingA(async);
+          focus(async, FocusChange.transientLoss);
+          expect(handler.status, isA<Interrupted>());
+          session.grantFocus = false;
+          unawaited(handler.playFromMediaId(_mediaId(b)));
+          async.flushMicrotasks();
+          expect(handler.status, PlaybackStatus.paused(station: b));
+          expect(player.loads, hasLength(1));
+          expect(session.androidRequests, 2);
+          expect(session.holdsFocus, isFalse);
+          expect(handler.playbackState.value.playing, isFalse);
+
+          focus(async, FocusChange.gainAfterPause);
+          async.elapse(const Duration(minutes: 10));
+          expect(player.loads, hasLength(1));
+          expect(handler.status, PlaybackStatus.paused(station: b));
+        });
+      });
+
+      test('a focus request that throws is handled as a refusal: Paused, '
+          'nothing loads and nothing is held (CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          session.activateError = StateError('platform channel failed');
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          async.flushMicrotasks();
+          expect(handler.status, PlaybackStatus.paused(station: a));
+          expect(player.loads, isEmpty);
+          expect(session.releaseCalls, greaterThanOrEqualTo(1));
+          expect(session.requestCached, isFalse);
+          expect(handler.playbackState.value.playing, isFalse);
+          expect(
+            handler.currentDiagnostics.recentEvents.map((e) => e.message),
+            contains(contains('handled as a refusal')),
+          );
+          async.elapse(const Duration(minutes: 10));
+          expect(player.loads, isEmpty);
+        });
+      });
+
+      test('Android is asked only after Connecting (playing, loading) is '
+          'published, so the foreground service starts from the user action '
+          '(Pitfall G, CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          final statesAtRequest = <PlaybackState>[];
+          session.onActivate = () =>
+              statesAtRequest.add(handler.playbackState.value);
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          async.flushMicrotasks();
+          expect(statesAtRequest, hasLength(1));
+          expect(statesAtRequest.single.playing, isTrue);
+          expect(
+            statesAtRequest.single.processingState,
+            AudioProcessingState.loading,
+          );
+        });
+      });
     },
   );
 
@@ -2498,11 +2710,9 @@ void main() {
       return handler;
     }
 
-    /// just_audio requests focus when a load starts playing; the engine
-    /// abandons it with release(). Focus is held when the last load came
-    /// after the last release.
-    bool focusHeld() =>
-        log.entries.lastIndexOf('load') > log.entries.lastIndexOf('release');
+    /// The engine requests focus with RequestFocus (loads no longer do) and
+    /// abandons it with release(); the fake session tracks the result.
+    bool focusHeld() => session.holdsFocus;
 
     void ready(FakeAsync async) {
       player.emitSnapshot(
@@ -2631,6 +2841,20 @@ void main() {
               return h;
             },
             isA<PlaybackError>(),
+            false,
+            false,
+            false,
+          ),
+          'Paused after a refused start (CR-02)': (
+            (async) {
+              final h = handlerWith();
+              async.flushMicrotasks();
+              session.grantFocus = false;
+              unawaited(h.playFromMediaId(_mediaId(station)));
+              async.flushMicrotasks();
+              return h;
+            },
+            isA<Paused>(),
             false,
             false,
             false,
