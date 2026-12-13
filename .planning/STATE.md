@@ -134,9 +134,14 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-13]: onTaskRemoved stops only in Paused/Idle/PlaybackError. The Dart WifiLockChannel treats MissingPluginException as a no-op (engine started without an activity); v1.1 moves the channel into an in-repo plugin
 - [Phase 01]: [01-14]: gainAfterPause outside Interrupted ends a duck in progress (SetVolume(1.0) only) and is otherwise ignored; CR-01 defence in depth
 - [Phase 01]: [01-14]: minSdk 26 (Android 8.0) in Gradle, ci.yml and release.yml badging gates (owner decision 2026-11-29)
-- [Phase 01]: [01-14]: Engine-owned audio_session activation (REVIEW CR-01 refactor) not taken; own plan only if Android 17 or a device report needs it
+- [Phase 01]: [01-14, superseded by 01-16]: 01-14 deferred engine-owned audio_session activation (REVIEW CR-01 refactor); 01-16 took it for CR-02, because audio_session 0.2.4 stores a refused focus request and answers every later request true
 - [Phase 01]: [01-15]: While Playing, MediaItem.artist = displaySubtitle = full now-playing text (Android TITLE + ARTIST surfaces); displayTitle unset
 - [Phase 01]: [01-15]: Latest pre-ready ICY title per generation held in _pendingIcy, discarded on generation change, replayed through _onIcyTitle at the first ready snapshot before the Playing dispatch (single redraw)
+- [Phase 01]: [01-16]: Owner decision 2026-12-13, "Stay paused": when Android refuses focus (Play during a phone call, from the app, the notification, the media card or a Bluetooth/steering-wheel button) nothing plays; the request is given back at once, the station shows Paused and the user presses Play after the call. No retry loop, waiting state or delayed focus gain
+- [Phase 01]: [01-16]: The engine is the single owner of audio-session activation: JustAudioStreamPlayer runs with handleAudioSessionActivation false; a start that does not own focus issues RequestFocus after Connecting is published (Pitfall G) and resolves only after FocusGranted; FocusDenied reduces like a user pause; EngineState.focusHeld is cleared by every transition that releases focus; only _start requests focus
+- [Phase 01]: [01-16]: On a refusal the handler calls release() inside the RequestFocus command, before any other event is reduced, because audio_session 0.2.4 answers every later request true until the stored request is abandoned; a throwing activate() counts as a refusal
+- [Phase 01]: [01-16]: A user start while Interrupted gives the waiting request back and asks again, so during a call it ends Paused; the gain after a call still resumes without a new request (D-11)
+- [Phase 01]: [01-16]: _nextCandidate and _nextStream clear now-playing (IN-11); JustAudioStreamPlayer ignores play() future errors (WR-07), failures arrive through errorStream or the connect timer
 
 ### Pending Todos
 

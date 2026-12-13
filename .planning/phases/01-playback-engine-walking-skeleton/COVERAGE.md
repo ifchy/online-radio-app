@@ -1,7 +1,7 @@
 # API Coverage — Phase 1 platform SDK surfaces
 
 > Full coverage by default; every opt-out below is an explicit, reasoned decision.
-> Phase 1 integrates no third-party web API. The Radio Browser API is Phase 2 (CAT-05), and station streams are media endpoints, not an API. What it does integrate is the Android media stack through three plugins: audio_service (AudioHandler / MediaSession / MediaBrowserService), audio_session (audio focus) and connectivity_plus (network state). Their capability surfaces are recorded here so that every capability not built in Phase 1 is a visible decision. The just_audio player surface sits behind the `StreamPlayer` port and is covered by the explicit-source and no-seek rules in the plans.
+> Phase 1 integrates no third-party web API. The Radio Browser API is Phase 2 (CAT-05), and station streams are media endpoints, not an API. What it does integrate is the Android media stack through three plugins: audio_service (AudioHandler / MediaSession / MediaBrowserService), audio_session (audio focus) and connectivity_plus (network state). Their capability surfaces are recorded here so that every capability not built in Phase 1 is a visible decision. The just_audio player surface sits behind the `StreamPlayer` port and is covered by the explicit-source and no-seek rules in the plans. Since 01-16 audio_session is the only path to audio focus, because just_audio runs with session activation off (`handleAudioSessionActivation: false`).
 
 ## audio_service — AudioHandler / MediaSession (0.18.19)
 
@@ -45,10 +45,12 @@
 | capability | decision | reason |
 |---|---|---|
 | audio_session.configure (music) | INTEGRATE | |
+| audio_session.setActive(true) (request focus; AudioSessionPort.activate, 01-16) | INTEGRATE | |
 | audio_session.setActive(false) (abandon focus) | INTEGRATE | |
 | audio_session.interruptionEventStream | INTEGRATE | |
 | audio_session.becomingNoisyEventStream | INTEGRATE | |
 | audio_session.devicesChangedEventStream | OPT-OUT | not needed: becoming-noisy already covers unplug and Bluetooth disconnect (PLAY-06); per-device routing is not a v1 feature |
+| Android delayed focus gain (AUDIOFOCUS_REQUEST_DELAYED) | OPT-OUT | explicitly out of scope: owner decision 2026-12-13 "Stay paused", a Play refused during a call stays paused with no waiting state or retry; audio_session 0.2.4 does not expose it either |
 
 ## connectivity_plus — network state (7.3.1)
 
