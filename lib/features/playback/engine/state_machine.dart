@@ -726,9 +726,12 @@ final class Transition {
 /// - Audio focus requests (01-16, CR-02): a start that does not own focus
 ///   asks for it first ([RequestFocus]) and resolves only after
 ///   [FocusGranted]; [FocusDenied] is Paused like a user pause (owner
-///   decision 2026-12-13: stay paused) and never rotates. Every transition
-///   that releases focus clears [EngineState.focusHeld], so the next start
-///   asks again.
+///   decision 2026-12-13: stay paused) and never rotates. A user start
+///   while Interrupted does not own focus (the call has it): it gives the
+///   waiting request back and asks again, so during a call it ends Paused;
+///   the gain after a call owns focus again and requests nothing (D-11).
+///   Every transition that releases focus clears [EngineState.focusHeld],
+///   so the next start asks again.
 /// - UserPause/UserStop from an active state (Interrupted included):
 ///   Paused/Idle, everything stopped, every timer cancelled and focus
 ///   released.
@@ -875,10 +878,17 @@ class PlaybackStateMachine {
   /// whatever plays and clear now-playing under a new generation. A start
   /// that owns audio focus resolves the start stream at once; one that does
   /// not asks Android first ([RequestFocus]) and resolves only after
-  /// [FocusGranted] (CR-02). The handler has already published Connecting
-  /// (playing: true, loading) before any command runs, so the foreground
-  /// service starts from the user action before Android is asked
-  /// (Pitfall G). The retry budget preset is kept; its clock starts afresh.
+  /// [FocusGranted] (CR-02). A start owns focus when it is held and either
+  /// [afterGain] is set (the call-end gain, D-11) or the radio is not
+  /// waiting out a call. A user start while Interrupted gives the waiting
+  /// request back first ([ReleaseFocus], then [RequestFocus]), because
+  /// audio_session answers a request it already stores with true without
+  /// asking Android; during a call Android refuses and the start ends
+  /// Paused (owner decision 2026-12-13). The handler has already published
+  /// Connecting (playing: true, loading) before any command runs, so the
+  /// foreground service starts from the user action before Android is
+  /// asked (Pitfall G). The retry budget preset is kept; its clock starts
+  /// afresh.
   Transition _start(
     EngineState state,
     Station station, {
@@ -886,13 +896,15 @@ class PlaybackStateMachine {
     required int startStreamIndex,
     required DateTime now,
     int? lastWorkingStreamIndex,
+    bool afterGain = false,
   }) {
     final start =
         startStreamIndex >= 0 && startStreamIndex < station.streams.length
         ? startStreamIndex
         : 0;
     final generation = state.generation + 1;
-    final ownsFocus = state.focusHeld;
+    final interrupted = state.status is Interrupted;
+    final ownsFocus = state.focusHeld && (afterGain || !interrupted);
     return Transition(
       EngineState(
         status: PlaybackStatus.connecting(
@@ -921,8 +933,10 @@ class PlaybackStateMachine {
         if (ownsFocus) ...[
           StartTimer(TimerKind.connect, timings.connectTimeout, generation),
           Resolve(station.streams[start], generation),
-        ] else
+        ] else ...[
+          if (interrupted && !afterGain) const ReleaseFocus(),
           RequestFocus(generation),
+        ],
       ],
     );
   }
@@ -1519,7 +1533,9 @@ class PlaybackStateMachine {
   /// The call ended: a fresh load at the live edge (PLAY-11) from the stream
   /// that last worked, as if the user pressed play, but keeping whether the
   /// station had played (so a later drop reconnects instead of giving up).
-  /// A duck cut short by the call is over: full volume again.
+  /// A duck cut short by the call is over: full volume again. The gain
+  /// means focus is ours again, so the start requests nothing (afterGain,
+  /// D-11, CR-02).
   Transition _resumeAfterInterruption(EngineState state, DateTime now) {
     final t = _start(
       state,
@@ -1528,6 +1544,7 @@ class PlaybackStateMachine {
       startStreamIndex: state.lastWorkingStreamIndex ?? state.startStreamIndex,
       now: now,
       lastWorkingStreamIndex: state.lastWorkingStreamIndex,
+      afterGain: true,
     );
     return Transition(
       t.next.copyWith(everPlayed: state.everPlayed, ducked: false),
