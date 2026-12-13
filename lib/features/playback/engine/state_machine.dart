@@ -1159,7 +1159,11 @@ class PlaybackStateMachine {
   }
 
   /// The current candidate failed: try the stream's next resolved candidate,
-  /// or else the next stream.
+  /// or else the next stream. A same-station fallback clears now-playing, so
+  /// a title replayed at a ready snapshot that never reached Playing (or
+  /// that lost the race against the connect timer) cannot show under the
+  /// next load (IN-11). The handler dedupes, so the clear costs nothing when
+  /// the line is already empty.
   Transition _nextCandidate(
     EngineState state,
     DateTime now, {
@@ -1177,6 +1181,7 @@ class PlaybackStateMachine {
         onlyFormatFailures: state.onlyFormatFailures && formatFailure,
       ),
       [
+        const ClearNowPlaying(),
         StartTimer(TimerKind.connect, timings.connectTimeout, generation),
         Load(state.candidates[next], generation),
       ],
@@ -1187,7 +1192,7 @@ class PlaybackStateMachine {
   /// next one. When rotation reaches its first stream again a round ends: a
   /// station that played before reconnects with backoff (PLAY-07); one that
   /// never played is given up after the last allowed round (PLAY-08,
-  /// T-09-02).
+  /// T-09-02). Like a next-candidate move it clears now-playing (IN-11).
   Transition _nextStream(
     EngineState state,
     DateTime now, {
@@ -1232,6 +1237,7 @@ class PlaybackStateMachine {
       ),
       [
         const StopTransport(),
+        const ClearNowPlaying(),
         InvalidateResolution(failed),
         StartTimer(TimerKind.connect, timings.connectTimeout, generation),
         Resolve(station.streams[nextIndex], generation),
@@ -1466,10 +1472,13 @@ class PlaybackStateMachine {
   ///   Reconnecting: Interrupted.
   /// - gainAfterPause in Interrupted: a fresh load at the live edge (D-11).
   ///   Elsewhere it ends a duck in progress (volume back to 1.0, nothing
-  ///   else) and is otherwise ignored (PLAY-10). CR-01: every Load
-  ///   re-activates audio_session through just_audio's play(), which
-  ///   rebuilds its focus closure with a fresh duck flag, so the end of a
-  ///   duck that began before the reload can arrive as a pause-type gain.
+  ///   else) and is otherwise ignored (PLAY-10). CR-01: an activation
+  ///   between a duck and its gain rebuilds audio_session's focus closure
+  ///   with a fresh duck flag, so the duck's end can arrive as a pause-type
+  ///   gain. Since 01-16 the engine activates once per grant, not on every
+  ///   Load, so this needs a release and a new request in between (for
+  ///   example a start from Interrupted); the row stays as defence in
+  ///   depth.
   /// - permanentLoss (another media app): Paused with focus released, like
   ///   a user pause; no gain ever follows it.
   /// - duckBegin / duckEnd: the volume goes to [duckVolume] and back; the
