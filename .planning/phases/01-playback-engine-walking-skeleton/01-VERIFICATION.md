@@ -1,10 +1,10 @@
 ---
 phase: 01-playback-engine-walking-skeleton
-verified: 2026-11-30T04:46:07Z
-status: gaps_found
-score: 39/42 must-haves verified
-covered_files: [".github/workflows/ci.yml",".github/workflows/release.yml",".gitignore",".planning/REQUIREMENTS.md",".planning/ROADMAP.md",".planning/phases/01-playback-engine-walking-skeleton/01-01-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-01-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-02-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-02-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-03-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-03-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-04-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-04-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-05-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-05-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-06-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-06-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-07-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-07-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-08-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-08-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-09-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-09-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-10-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-10-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-11-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-11-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-12-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-12-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-13-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-13-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-14-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-14-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-15-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-15-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/SKELETON.md",".planning/research/STACK.md","analysis_options.yaml","android/app/build.gradle.kts","android/app/src/main/AndroidManifest.xml","android/app/src/main/kotlin/bg/izk/radio/MainActivity.kt","android/app/src/main/res/drawable/ic_stat_radio.xml","android/app/src/main/res/drawable/launch_background.xml","android/app/src/main/res/raw/keep.xml","android/app/src/main/res/xml/network_security_config.xml","docs/RELEASE-SIGNING.md","lib/app/app.dart","lib/app/bootstrap.dart","lib/app/home_screen.dart","lib/core/network/app_http_client.dart","lib/core/network/media_http_client.dart","lib/core/network/user_agent.dart","lib/core/settings/settings_repository.dart","lib/core/text/cp1251.dart","lib/core/text/icy_charset.dart","lib/core/text/sanitize.dart","lib/features/catalog/application/catalog_providers.dart","lib/features/catalog/data/debug_stations.dart","lib/features/catalog/data/phase1_stations.dart","lib/features/catalog/data/station_directory.dart","lib/features/catalog/domain/station.dart","lib/features/playback/application/playback_providers.dart","lib/features/playback/domain/audio_engine.dart","lib/features/playback/domain/engine_diagnostics.dart","lib/features/playback/domain/engine_strings.dart","lib/features/playback/domain/media_id.dart","lib/features/playback/domain/now_playing.dart","lib/features/playback/domain/play_context.dart","lib/features/playback/domain/playback_status.dart","lib/features/playback/domain/retry_budget.dart","lib/features/playback/engine/audio_service_engine.dart","lib/features/playback/engine/audio_session_port_impl.dart","lib/features/playback/engine/connectivity_port_impl.dart","lib/features/playback/engine/icy/now_playing_parser.dart","lib/features/playback/engine/just_audio_stream_player.dart","lib/features/playback/engine/media_session_mapping.dart","lib/features/playback/engine/ports.dart","lib/features/playback/engine/radio_audio_handler.dart","lib/features/playback/engine/reconnect_policy.dart","lib/features/playback/engine/resolver/m3u_parser.dart","lib/features/playback/engine/resolver/playlist_text.dart","lib/features/playback/engine/resolver/pls_parser.dart","lib/features/playback/engine/resolver/stream_resolver.dart","lib/features/playback/engine/state_machine.dart","lib/features/playback/engine/wifi_lock_channel.dart","lib/features/playback/presentation/debug_panel.dart","lib/features/playback/presentation/mini_player.dart","lib/features/playback/presentation/state_label.dart","lib/l10n/app_bg.arb","lib/l10n/app_en.arb","lib/l10n/app_localizations.dart","lib/l10n/app_localizations_bg.dart","lib/l10n/app_localizations_en.dart","lib/main.dart","pubspec.lock","pubspec.yaml","test/app/tracer_e2e_test.dart","test/core/network/http_clients_test.dart","test/core/settings/settings_repository_test.dart","test/core/text/cp1251_test.dart","test/core/text/sanitize_test.dart","test/features/catalog/phase1_stations_test.dart","test/features/catalog/station_test.dart","test/features/playback/domain/media_id_test.dart","test/features/playback/engine/audio_session_port_impl_test.dart","test/features/playback/engine/connectivity_port_impl_test.dart","test/features/playback/engine/icy/now_playing_parser_test.dart","test/features/playback/engine/media_session_mapping_test.dart","test/features/playback/engine/radio_audio_handler_test.dart","test/features/playback/engine/reconnect_policy_test.dart","test/features/playback/engine/resolver/playlist_parsers_test.dart","test/features/playback/engine/resolver/stream_resolver_test.dart","test/features/playback/engine/state_machine_test.dart","test/features/playback/engine/wifi_lock_channel_test.dart","test/features/playback/presentation/debug_panel_test.dart","test/features/playback/presentation/mini_player_test.dart","test/support/fakes.dart"]
-covered_digest: "v1:sha256:fdb99e16499eb4d96d6a70359afc95cc889a056d0bcb08c680dc6607072b8549"
+verified: 2026-12-13T13:57:13Z
+status: human_needed
+score: 48/50 must-haves verified
+covered_files: [".github/workflows/ci.yml",".github/workflows/release.yml",".gitignore",".planning/REQUIREMENTS.md",".planning/ROADMAP.md",".planning/phases/01-playback-engine-walking-skeleton/01-01-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-01-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-02-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-02-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-03-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-03-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-04-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-04-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-05-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-05-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-06-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-06-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-07-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-07-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-08-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-08-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-09-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-09-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-10-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-10-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-11-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-11-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-12-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-12-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-13-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-13-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-14-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-14-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-15-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-15-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/01-16-PLAN.md",".planning/phases/01-playback-engine-walking-skeleton/01-16-SUMMARY.md",".planning/phases/01-playback-engine-walking-skeleton/COVERAGE.md",".planning/phases/01-playback-engine-walking-skeleton/SKELETON.md",".planning/research/STACK.md","analysis_options.yaml","android/app/build.gradle.kts","android/app/src/main/AndroidManifest.xml","android/app/src/main/kotlin/bg/izk/radio/MainActivity.kt","android/app/src/main/res/drawable/ic_stat_radio.xml","android/app/src/main/res/drawable/launch_background.xml","android/app/src/main/res/raw/keep.xml","android/app/src/main/res/xml/network_security_config.xml","docs/RELEASE-SIGNING.md","lib/app/app.dart","lib/app/bootstrap.dart","lib/app/home_screen.dart","lib/core/network/app_http_client.dart","lib/core/network/media_http_client.dart","lib/core/network/user_agent.dart","lib/core/settings/settings_repository.dart","lib/core/text/cp1251.dart","lib/core/text/icy_charset.dart","lib/core/text/sanitize.dart","lib/features/catalog/application/catalog_providers.dart","lib/features/catalog/data/debug_stations.dart","lib/features/catalog/data/phase1_stations.dart","lib/features/catalog/data/station_directory.dart","lib/features/catalog/domain/station.dart","lib/features/playback/application/playback_providers.dart","lib/features/playback/domain/audio_engine.dart","lib/features/playback/domain/engine_diagnostics.dart","lib/features/playback/domain/engine_strings.dart","lib/features/playback/domain/media_id.dart","lib/features/playback/domain/now_playing.dart","lib/features/playback/domain/play_context.dart","lib/features/playback/domain/playback_status.dart","lib/features/playback/domain/retry_budget.dart","lib/features/playback/engine/audio_service_engine.dart","lib/features/playback/engine/audio_session_port_impl.dart","lib/features/playback/engine/connectivity_port_impl.dart","lib/features/playback/engine/icy/now_playing_parser.dart","lib/features/playback/engine/just_audio_stream_player.dart","lib/features/playback/engine/media_session_mapping.dart","lib/features/playback/engine/ports.dart","lib/features/playback/engine/radio_audio_handler.dart","lib/features/playback/engine/reconnect_policy.dart","lib/features/playback/engine/resolver/m3u_parser.dart","lib/features/playback/engine/resolver/playlist_text.dart","lib/features/playback/engine/resolver/pls_parser.dart","lib/features/playback/engine/resolver/stream_resolver.dart","lib/features/playback/engine/state_machine.dart","lib/features/playback/engine/wifi_lock_channel.dart","lib/features/playback/presentation/debug_panel.dart","lib/features/playback/presentation/mini_player.dart","lib/features/playback/presentation/state_label.dart","lib/l10n/app_bg.arb","lib/l10n/app_en.arb","lib/l10n/app_localizations.dart","lib/l10n/app_localizations_bg.dart","lib/l10n/app_localizations_en.dart","lib/main.dart","pubspec.lock","pubspec.yaml","test/app/tracer_e2e_test.dart","test/core/network/http_clients_test.dart","test/core/settings/settings_repository_test.dart","test/core/text/cp1251_test.dart","test/core/text/sanitize_test.dart","test/features/catalog/phase1_stations_test.dart","test/features/catalog/station_test.dart","test/features/playback/domain/media_id_test.dart","test/features/playback/engine/audio_session_port_impl_test.dart","test/features/playback/engine/connectivity_port_impl_test.dart","test/features/playback/engine/icy/now_playing_parser_test.dart","test/features/playback/engine/media_session_mapping_test.dart","test/features/playback/engine/radio_audio_handler_test.dart","test/features/playback/engine/reconnect_policy_test.dart","test/features/playback/engine/resolver/playlist_parsers_test.dart","test/features/playback/engine/resolver/stream_resolver_test.dart","test/features/playback/engine/state_machine_test.dart","test/features/playback/engine/wifi_lock_channel_test.dart","test/features/playback/presentation/debug_panel_test.dart","test/features/playback/presentation/mini_player_test.dart","test/support/fakes.dart"]
+covered_digest: "v1:sha256:ebd1b01f37589638b35a8f09f63f66e3d647e21bd73a4391574d9cb13bee4108"
 behavior_unverified: 0
 overrides_applied: 1
 overrides:
@@ -14,40 +14,32 @@ overrides:
     accepted_at: "2026-09-26T05:23:16Z"
 re_verification:
   previous_status: gaps_found
-  previous_score: 24/30
+  previous_score: 39/42
   gaps_closed:
-    - "A navigation prompt lowers (ducks) the radio volume and restores it afterwards without stopping playback, also when a reload happens during the prompt (CR-01; closed by 01-14: minSdk 26 plus the gainAfterPause-while-ducked reducer row, tests 3041a73 RED / 616a321 GREEN)"
-    - "SC1 release format matrix (closed by the accepted owner override and the 2026-09-26 amendment of ROADMAP SC1)"
+    - "A phone call pauses the radio and it resumes by itself at the live edge after hang-up, and other media apps pause it (CR-02; closed in code and tests by 01-16: engine-owned focus request, refusal released inside the command and reduced to Paused; RED 5dbd59c fails, GREEN cd46b37/ebdb603; mutations M1 and M2 reproduced independently by the verifier)"
   gaps_remaining: []
-  new_gaps:
-    - "CR-02 (review escalation of prior WR-01): a denied focus request is cached by audio_session 0.2.4, so play pressed during a phone call plays over the call and leaves the app with no audio focus"
   regressions: []
-gaps:
-  - truth: "A phone call pauses the radio and it resumes by itself at the live edge after hang-up, and other media apps pause it (ROADMAP SC4 'A phone call with the screen off pauses the radio'; PLAY-05 'pauses for phone calls and other apps'; 01-13 truths)"
-    status: partial
-    reason: "CR-02, confirmed against the pinned plugin sources. The normal path works (the radio is playing, a call arrives, it goes to Interrupted and resumes; owner UAT test 13 passed). The failing path starts when playback is requested while a call holds audio focus: a tap in the app, a Bluetooth or steering-wheel PLAY, or a car's playFromMediaId. (1) JustAudioStreamPlayer.load() calls play() on every Load (just_audio_stream_player.dart:103), and with handleAudioSessionActivation: true (line 19) just_audio's play() calls AudioSession.setActive(true) (just_audio.dart:1098). (2) audio_session 0.2.4 AndroidAudioManager.kt:346-364 stores audioFocusRequest = builder.build() before asking Android and never clears it on AUDIOFOCUS_REQUEST_FAILED; every later requestAudioFocus returns true at line 347 without asking Android. Only abandonAudioFocus clears it. (3) The first play is denied, so just_audio reverts playing to false and loads nothing. The engine gets no event. (4) After 10 s, TimerFired(connect) in Connecting runs _nextCandidate (state_machine.dart:1025), which issues another Load. Its play() gets the stale true, and ExoPlayer starts: the radio plays over the call. (5) Android never registered the listener, so for the rest of the session (until a pause, stop or error runs ReleaseFocus and abandons the stale request), no transientLoss, permanentLoss or duck ever arrives. A later phone call does not pause the radio, another media app plays on top of it, and navigation prompts are neither framework-ducked nor app-ducked. ExoPlayer's own focus handling is off (AudioPlayer.java:355/387/818 pass false), so nothing else catches it. No unit test can see this, because FakeAudioSessionPort never denies a request, and no device repro exists yet. This is the 'undeclared precondition' the previous report flagged as coincidental reliance on truth 11. It is now shown to fail."
-    artifacts:
-      - path: "lib/features/playback/engine/just_audio_stream_player.dart"
-        issue: "handleAudioSessionActivation: true (line 19) plus unawaited(_player.play()) on every load (line 103) makes just_audio re-request focus on every Load, and a denial is invisible to the engine"
-      - path: "lib/features/playback/engine/state_machine.dart"
-        issue: "Connect timeout -> _nextCandidate/_nextStream issues a fresh Load after a silent focus denial (lines 1025-1029), which audio_session then reports as granted"
-      - path: "lib/features/playback/engine/ports.dart"
-        issue: "AudioSessionPort has release() but no activate(); the engine cannot learn that focus was denied"
-      - path: "test/support/fakes.dart"
-        issue: "FakeAudioSessionPort cannot model a denied request, so no handler test covers play-during-call"
-    missing:
-      - "Make the engine the single owner of session activation: AudioPlayer(handleAudioSessionActivation: false), AudioSessionPort.activate() returning the grant, a RequestFocus command issued by _start before Resolve/Load (REVIEW CR-02 fix)"
-      - "On a denial, call release() at once so audio_session's stale request is cleared, and dispatch a FocusDenied event that never enters stream rotation (reduce to Paused with a dedicated error kind, or to Interrupted waiting for a gain)"
-      - "Add a reducer test and a handler test with a fake session whose activate() returns false: no Load runs, no audio starts, and a later activate() really asks again"
-      - "Owner device check: start a station from the app (and, if possible, a BT/steering-wheel PLAY) during a call; expect no audio over the call; after hang-up and a normal start, a second call must still pause the radio"
 advisory:
-  - finding: "IN-11: the held-title replay in _onSnapshot sets _nowPlaying before PlayerStateChanged(ready) is reduced. If a TimerFired(connect, N) is queued ahead of it, or the ready snapshot reports playing:false, a Connecting->Connecting fallback (_nextCandidate/_nextStream emit no ClearNowPlaying) can carry generation N's title into Playing(N+1)"
+  - finding: "IN-16: after the plugin abandons focus itself on AUDIOFOCUS_LOSS, focusHeld stays true until the queued permanentLoss is reduced, so a start reduced in that window loads without a new request; permanentLoss then pauses it"
     category: other
-    reason: "Raised by 01-REVIEW.md as Info. It needs a race at the 10 s connect boundary, or a ready-without-playing snapshot that preload:false makes unlikely. The leaked title belongs to the same station (a fallback, not a station switch), so STRM-05's 'no stale title after switching stations' still holds. Resolve by adding ClearNowPlaying to _nextCandidate/_nextStream, or replaying only on ready && playing. This becomes reachable once the CR-02 fix defers play()."
-    evidence_status: "none provided: no test or reproduction shows the race; review reasoning only"
+    reason: "Raised by 01-REVIEW.md as Info. A millisecond window that self-corrects to Paused. It stays harmless only while 'permanentLoss pauses from every active state' holds; a reducer test for Playing -> UserPlay(B) -> permanentLoss -> Paused, focusHeld false, would pin that rule"
+    evidence_status: "none provided: review reasoning only, no test or reproduction"
+  - finding: "IN-15: FakeAudioSessionPort throws activateError before storing the request and delivers focus/noisy events with no request held, so the throw test's requestCached assertion cannot fail"
+    category: other
+    reason: "Test fidelity only. The handler code releases inside the command on a throw (radio_audio_handler.dart:481-501, verified by reading). Fix: store the request before throwing in the fake, as the review proposes"
+    evidence_status: "none provided: no behaviour of the app is shown to be wrong"
 behavior_unverified_items: []
-coincidental_reliance_items: []
+coincidental_reliance_items:
+  - truth: "01-16 truth 5: a focus request that throws is handled as a refusal and nothing is held"
+    reason: fixture-only
+    harden: "In fakes.dart, set _requestCached (and androidRequests) before throwing activateError, as audio_session does at AndroidAudioManager.kt:362-364, so 'requestCached false' proves the in-command release on a throw (IN-15)"
 human_verification:
+  - test: "CR-02 device check (01-16 Task 2 human-check; release build on the owner's phone). (1) Stop eRadioto, start a phone call, tap БГ Радио in the app. (2) If available: after Stop, during a call, press PLAY on a Bluetooth headset or in the car. (3) Hang up and press Play in the mini-player or notification. (4) While it plays, take a second call, then hang up. (5) While a station plays, take a call, tap a different station during it, then hang up. (6) Pitfall G: pause, screen off, wait 5 minutes, press PLAY on a headset"
+    expected: "(1)(2) no radio audio during the call, 'На пауза' in the mini-player and notification, nothing starts after 10 s or later. (3) plays within about 3 s. (4) goes quiet for the call and comes back by itself after hang-up. (5) no audio during the call; after hang-up the new station shows 'На пауза' and plays on Play. (6) plays; a pause here must be reported (a refusal now stays paused where it used to play late)"
+    why_human: "Telephony focus refusal, the Android 15+ foreground-service start window and Bluetooth/car buttons exist only on a device (D-16)"
+  - test: "Owner confirms the planner-discretion rule from 01-16 Task 2: a station picked by the user while the radio waits out a call (Interrupted) gives the waiting request back and asks Android again, so during the call it ends Paused on the new station and the call-end gain starts nothing"
+    expected: "An explicit keep-or-revert decision. Keeping it needs no code change; reverting is a _start revert (rated reversible)"
+    why_human: "Product decision flagged as pending owner confirmation; 'Stay paused' (2026-12-13) is locked, this refinement is not"
   - test: "API 26 install (01-14 human-check, replaces UAT test 17): run `flutter run --release` on an Android 8.0 emulator and tap БГ Радио. After the PR is open, confirm that CI job release-apk-checks is green and that its log prints minSdkVersion:'26' / targetSdkVersion:'36'"
     expected: "The app installs, launches and plays on Android 8.0, and the CI badging step passes"
     why_human: "Needs an emulator image, and the CI result exists only after the push"
@@ -74,127 +66,143 @@ human_verification:
 # Phase 1: Playback Engine & Walking Skeleton Verification Report
 
 **Phase Goal:** As a listener in Bulgaria, I want to start a Bulgarian station on my Android phone and have it keep playing on its own through screen-off, calls, headphone changes, network switches and dead primary streams, with live audio, correct Cyrillic now-playing and working media controls, so that I can listen without having to babysit the app.
-**Verified:** 2026-11-30T04:46:07Z
-**Status:** gaps_found
-**Re-verification:** Yes, after gap closure plans 01-14 and 01-15. Both previous gaps are closed. One new gap, CR-02, is confirmed.
+**Verified:** 2026-12-13T13:57:13Z
+**Status:** human_needed
+**Re-verification:** Yes, after gap-closure plan 01-16. The one previous gap (CR-02) is closed in code and tests. No regressions. The remaining items are device checks and owner decisions.
 
-MVP mode: ROADMAP marks the phase `**Mode:** mvp`, and the goal is now a valid user story (`user-story.validate`: valid, outcome "I can listen without having to babysit the app"). The discrepancy noted last time is resolved.
+MVP mode: ROADMAP marks the phase `**Mode:** mvp`, and the goal is a valid user story (outcome: "I can listen without having to babysit the app").
 
 ## User Flow Coverage
 
 | Step | Expected | Evidence | Status |
 |------|----------|----------|--------|
-| Open app | 5 stations, BG UI, no ТЕСТ entries | `home_screen.dart`, `phase1_stations.dart`; UAT 1 pass (rc.4 release APK) | ✓ |
-| Start a station | Audio within ~3 s, notification shows the station | tap → `audioEngineProvider.play` → handler `playFromMediaId`; tracer_e2e; UAT 2 and 5 pass | ✓ |
-| Control without opening the app | Notification and lock-screen controls | Notification ✓ (UAT 3). Lock screen: G-01-3 device check pending (diagnosed as not an app defect) | ? human |
-| Screen off, background | Keeps playing 60 min | FGS table, Wi-Fi lock; UAT 4 pass on the owner phone; Xiaomi/Samsung not yet run | ✓ / ? OEMs |
-| Network switches, dead primary | Back within ~10 s; fallback plays; bounded budget | reducer and handler groups; UAT 11, 12, 16 pass | ✓ |
-| Calls | Call pauses, resumes after hang-up | Normal path ✓ (UAT 13). **Play pressed during a call plays over the call and leaves the app without focus (CR-02)** | ✗ partial |
-| Navigation prompts | Duck, then restore | CR-01 closed (minSdk 26 + reducer row + tests); UAT 13 pass | ✓ |
-| Headphone changes | Unplug or BT disconnect pauses | `BecomingNoisy` → `_pause`, tests pass; UAT 14 blocked (no hardware) | ✓ code / ? device |
-| Cyrillic now-playing | Full line, at once, never stale | 01-15: artist = full line, held pre-ready title, 14+1 G-01-6 tests pass; UAT 6 re-run pending | ✓ code / ? device |
-| Outcome | "Listen without babysitting the app" | Holds on every path the owner tested. It does not hold after a play-during-call (CR-02): from then on the radio ignores calls and other apps until the user pauses or stops | ✗ one gap |
+| Open app | 5 stations, BG UI, no ТЕСТ entries | `home_screen.dart`, `phase1_stations.dart`; UAT 1 pass | ✓ |
+| Start a station | Audio within ~3 s, notification shows the station | tap → engine → `playFromMediaId` → RequestFocus → grant → Resolve/Load; tracer e2e log `['stop', 'activate', 'load']`; UAT 2 and 5 pass (before 01-16) | ✓ code / ? re-run in item 1 step 3 |
+| Control without opening the app | Notification and lock-screen controls | Notification ✓ (UAT 3). Lock screen: G-01-3 pending | ? human |
+| Screen off, background | Keeps playing 60 min | UAT 4 pass on the owner phone; Xiaomi/Samsung not yet run | ✓ / ? OEMs |
+| Network switches, dead primary | Back within ~10 s; fallback plays; bounded budget | Reducer PLAY-07 (+55) and PLAY-08 (+13), handler fallback rotation (+11) re-run green; UAT 11, 12, 16 pass | ✓ |
+| Calls | Call pauses, resumes after hang-up; Play during a call plays nothing | Normal path ✓ (UAT 13). **CR-02 closed**: engine-owned focus, refusal → Paused, 15 reducer + 12 handler + 2 e2e CR-02 tests pass; fail-first and M1/M2 reproduced by the verifier | ✓ code / ? device (item 1) |
+| Navigation prompts | Duck, then restore | Duck rows and CR-01 tests green; reloads no longer re-activate the session | ✓ |
+| Headphone changes | Unplug or BT disconnect pauses | `BecomingNoisy` → `_pause`, tests pass; UAT 14 blocked | ✓ code / ? device |
+| Cyrillic now-playing | Full line, at once, never stale | G-01-6 (+14) green; IN-11 fallback clear (+3 reducer, +1 handler) | ✓ code / ? UAT 6 re-run |
+| Outcome | "Listen without babysitting the app" | Every path, including Play during a call, holds in code and tests. Device confirmation is pending | ✓ code / ? device |
 
 ## Goal Achievement
 
 ### Observable Truths
 
-Truths 1-30 come from the previous report, re-checked (full checks for the previous gaps, regression checks for the rest). Truths 31-42 are new must-haves from 01-14 and 01-15. Two 01-14 truths merge into existing rows: the badging/Gradle truth into 16, and the reload-during-prompt truth into 12.
+Truths 1-42 come from the previous report. Truth 11 (the previous gap) was fully re-verified; the others were regression-checked. Only five lib/ files changed since the previous report (all in `lib/features/playback/engine/`), so truths that do not touch them were checked for file changes only. Truths 43-50 are the 01-16 must-haves. The 01-16 prohibition is under Prohibitions.
 
 | # | Truth | Status | Evidence |
 |---|-------|--------|----------|
-| 1 | SC1: in a release build each of the ~5 stations plays | ✓ VERIFIED | UAT 5 pass on the owner phone (rc.4 release APK) |
-| 2 | SC1 (original wording): release lineup also covers .pls/.m3u, non-.m3u8 HLS and windows-1251 | PASSED (override) | Override: D-02/D-03 owner decision, accepted by owner (ifchy) on 2026-09-26. ROADMAP SC1 amended the same day; the amended SC1 (MP3, AAC+, .m3u8 HLS, http://) is met |
-| 3 | SC1/STRM-05: Cyrillic now-playing, cleared on switch | ✓ VERIFIED | parser + cp1251 goldens; handler "now playing" group; 01-15 G-01-6 tests (14 handler + 1 mapping pass) |
-| 4 | SC2/PLAT-03: 60 min screen-off on Xiaomi and Samsung | ? UNCERTAIN (human) | UAT 4 pass on the owner phone; the named OEMs are not yet tested |
-| 5 | SC2/PLAY-02/03: controls from notification, lock screen, wired, BT, car BT | ? UNCERTAIN (human) | Notification ✓ (UAT 3). Lock screen: G-01-3 pending. Wired/BT/car: UAT 8 blocked |
-| 6 | APP-07: controls work with the notification permission denied | ✓ VERIFIED | Directly observed: UAT 9 pass. No POST_NOTIFICATIONS in the APK badging |
-| 7 | SC2/PLAT-06: after Stop no notification, FGS, wake lock, Wi-Fi lock or focus | ✓ VERIFIED | Handler per-state group; UAT 10 dumpsys pass |
-| 8 | SC3/PLAY-07: Wi-Fi→4G, airplane mode, drop → audio back at the live edge | ✓ VERIFIED | Reducer/handler connectivity groups; UAT 11 pass |
-| 9 | SC3/PLAY-08: a dead primary falls back | ✓ VERIFIED | Rotation tests; UAT 16 pass (debug dead/slow stations) |
-| 10 | SC3: retries stop after a bounded budget | ✓ VERIFIED | Budget tests; UAT 12 pass |
-| 11 | SC4/PLAY-05/01-13: a call pauses the radio and it resumes after hang-up; another media app pauses it | ✗ FAILED (partial) | Normal path ✓ (focus group, UAT 13). **CR-02**: after a denied request audio_session reports every later request as granted, so a play during a call plays over it and no focus event ever arrives again in that session. See Gaps |
-| 12 | SC4/PLAY-05: navigation prompts duck, then restore, also when a reload happens during the prompt (CR-01) | ✓ VERIFIED | `state_machine.dart:1372-1377` gainAfterPause-while-ducked → `[SetVolume(1.0)]`; `--plain-name "CR-01"`: reducer +6, handler +1 pass; RED 3041a73 precedes GREEN 616a321; minSdk 26 removes API 24/25 |
-| 13 | SC4/PLAY-06: unplug or BT disconnect pauses and stays paused | ✓ VERIFIED (logic) | "becoming noisy pauses" tests; device check blocked (UAT 14) |
-| 14 | SC4/PLAY-11: resume after a 5-min pause is live | ✓ VERIFIED | Fresh Load on resume, no seek; UAT 15 pass |
-| 15 | SC4/PLAY-10: nothing restarts playback the user paused or stopped | ✓ VERIFIED | `--plain-name "start nothing"` +27 pass after 01-14. CR-02 does not break this: the audio it starts was requested by a user PLAY |
-| 16 | SC5/PLAT-01: installs on Android 8.0 (minSdk 26), targets 36, explicit in Gradle | ✓ VERIFIED | `build.gradle.kts:25,38,40` compileSdk 36 / minSdk 26 / targetSdk 36; `aapt2 dump badging` of `build/app/outputs/flutter-apk/app-release.apk` (built 2026-11-30 06:24, the 01-14 commit time): `minSdkVersion:'26'`, `targetSdkVersion:'36'`. API 26 install is a human item |
-| 17 | SC5/PLAT-04: every PR runs analyze and test; stale codegen fails CI | ✓ VERIFIED | ci.yml unchanged apart from the SDK step; orchestrator: analyze clean, 617 tests pass |
-| 18 | SC5/PLAT-04: v* tags build a signed AAB/APK and fail closed without secrets | ✓ VERIFIED (workflow) | release.yml diff since 348f240 touches only the badging step and one comment; no secret-handling line changed |
-| 19 | SC5: no key or secret in the public repo | ✓ VERIFIED | `git log --all --diff-filter=A` shows no jks/keystore/key.properties/p12/pem/b64 |
-| 20 | SC5/APP-06: first-launch date stored once on the first run | ✓ VERIFIED | Unchanged; settings tests; UAT 16 shows the install date |
-| 21 | SC5/PLAT-06: no tracking SDK | ✓ VERIFIED | Unchanged; CI deny-list |
-| 22 | 01-03: BG/EN UI, accessible mini-player, no seek | ✓ VERIFIED | mini_player_test; UAT 7 language and largest font ok; TalkBack is a human item |
-| 23 | 01-07 (amended per G-01-7): Android 11+ media card shows the white radio icon; channel 'Възпроизвеждане' | ✓ VERIFIED | Truth amended in 01-07-PLAN.md:32. G-01-7 diagnosed as expected Android 11+ behaviour; mapping tests pass |
+| 1 | SC1: in a release build each of the ~5 stations plays | ✓ VERIFIED | UAT 5 pass (rc.4). Catalogue files unchanged |
+| 2 | SC1 (original wording): release lineup covers .pls/.m3u, non-.m3u8 HLS and windows-1251 | PASSED (override) | Override: D-02/D-03 owner decision, accepted by owner (ifchy) on 2026-09-26. ROADMAP SC1 amended |
+| 3 | SC1/STRM-05: Cyrillic now-playing, cleared on switch | ✓ VERIFIED | G-01-6 handler +14 re-run green; parser and cp1251 goldens unchanged |
+| 4 | SC2/PLAT-03: 60 min screen-off on Xiaomi and Samsung | ? UNCERTAIN (human) | UAT 4 pass on the owner phone; named OEMs untested |
+| 5 | SC2/PLAY-02/03: controls from notification, lock screen, wired, BT, car BT | ? UNCERTAIN (human) | Notification ✓ (UAT 3); lock screen G-01-3; wired/BT/car UAT 8 blocked |
+| 6 | APP-07: controls work with the notification permission denied | ✓ VERIFIED | UAT 9 observed; manifest unchanged |
+| 7 | SC2/PLAT-06: after Stop no notification, FGS, wake lock, Wi-Fi lock or focus | ✓ VERIFIED | Per-state group re-run +19 green, focus now read from `session.holdsFocus`; `_stop` still emits ReleaseFocus |
+| 8 | SC3/PLAY-07: network switch / drop → audio back at the live edge | ✓ VERIFIED | Reducer `PLAY-07` +55 green; UAT 11 |
+| 9 | SC3/PLAY-08: a dead primary falls back | ✓ VERIFIED | Reducer `PLAY-08` +13 and handler `fallback rotation` +11 green; UAT 16 |
+| 10 | SC3: retries stop after a bounded budget | ✓ VERIFIED | Budget rows unchanged; UAT 12 |
+| 11 | SC4/PLAY-05/01-13: a call pauses the radio and it resumes after hang-up; another media app pauses it | ✓ VERIFIED (gap closed) | `just_audio_stream_player.dart:23` `handleAudioSessionActivation: false`; `setActive(true)` appears in `audio_session_port_impl.dart` only; just_audio 0.10.6 `play()` (`just_audio.dart:1098`) has the only `setActive(true)` call and skips it with the flag off; audio_service 0.18.19 only calls `setActive(false)` in the deprecated `onStop`. Handler "after the call, Play asks Android again and plays; the next call pauses it and it resumes after hang-up without a new request" passes (`androidRequests` 2, `activateCalls` 2). "calls, navigation prompts" group +14 green. Device check: human item 1 |
+| 12 | SC4/PLAY-05: navigation prompts duck, then restore, also around a reload (CR-01) | ✓ VERIFIED | Reducer CR-01 +7, handler CR-01 +1 green. Since 01-16 a reload no longer re-activates the session, so the duck ends with a normal duckEnd; the CR-01 row stays as defence in depth (IN-14: now unreachable, comments stale) |
+| 13 | SC4/PLAY-06: unplug or BT disconnect pauses and stays paused | ✓ VERIFIED (logic) | `becoming noisy` test green; noisy receiver registered on the engine's grant (`AndroidAudioManager.kt:366-368`) and kept through Interrupted and owned starts |
+| 14 | SC4/PLAY-11: resume after a 5-min pause is live | ✓ VERIFIED | Resume is `_start` → RequestFocus → grant → fresh Resolve/Load; no seek ('no command ever seeks' covers RequestFocus) |
+| 15 | SC4/PLAY-10: nothing restarts playback the user paused or stopped | ✓ VERIFIED | `start nothing` +27 green, now including FocusGranted/FocusDenied in Paused, Idle and Error |
+| 16 | SC5/PLAT-01: minSdk 26, targets 36, explicit in Gradle | ✓ VERIFIED | `build.gradle.kts:25,38,40` unchanged. API 26 install: human item 3 |
+| 17 | SC5/PLAT-04: every PR runs analyze and test; stale codegen fails CI | ✓ VERIFIED | ci.yml unchanged; orchestrator at HEAD: analyze clean, 645 tests pass |
+| 18 | SC5/PLAT-04: v* tags build a signed AAB/APK and fail closed without secrets | ✓ VERIFIED (workflow) | release.yml unchanged since the previous report |
+| 19 | SC5: no key or secret in the public repo | ✓ VERIFIED | No files added outside lib/test/.planning since the previous report |
+| 20 | SC5/APP-06: first-launch date stored once | ✓ VERIFIED | Unchanged |
+| 21 | SC5/PLAT-06: no tracking SDK | ✓ VERIFIED | pubspec unchanged |
+| 22 | 01-03: BG/EN UI, accessible mini-player, no seek | ✓ VERIFIED | Unchanged; the refused-start path reuses the existing 'Paused' label (no new strings) |
+| 23 | 01-07 (amended per G-01-7): media card icon; channel 'Възпроизвеждане' | ✓ VERIFIED | Unchanged |
 | 24 | 01-04: resolver limits and allow-list; AppHttpClient HTTPS-only | ✓ VERIFIED | Unchanged |
-| 25 | 01-05/01-11: no debug stations or panel in release | ✓ VERIFIED | Unchanged; UAT 1 shows no ТЕСТ entries and no bug icon |
-| 26 | 01-09/PLAY-03: headset/car next and previous step through the list | ✓ VERIFIED (logic) | Handler next/previous group; device blocked (UAT 8) |
+| 25 | 01-05/01-11: no debug stations or panel in release | ✓ VERIFIED | Unchanged |
+| 26 | 01-09/PLAY-03: headset/car next and previous step through the list | ✓ VERIFIED (logic) | `next and previous` green; "headset or car next after Stop during a call stays paused" passes |
 | 27 | 01-10/D-10: one engine-level RetryBudget preset | ✓ VERIFIED | Unchanged |
-| 28 | 01-13: Wi-Fi lock only in Connecting, Playing, Buffering, Reconnecting | ✓ VERIFIED | Unchanged |
-| 29 | 01-13: another app pauses for good; a swipe while paused ends the service | ✓ VERIFIED (normal path) | permanentLoss → `_pause`; UAT 13 and 10 pass. The CR-02 state (no focus held) is covered by gap 1 |
-| 30 | 01-12: offline wait, one fresh connection per outage, connectivity after pause starts nothing | ✓ VERIFIED | Unchanged |
-| 31 | 01-14: ci.yml and release.yml fail any APK that is not exactly minSdk 26 / targetSdk 36; neither accepts 24 | ✓ VERIFIED | `ci.yml:161,165`, `release.yml:157`: `grep -qxE "(sdkVersion\|minSdkVersion):'26'"` and `targetSdkVersion:'36'`; no `:'24'` left |
-| 32 | 01-14: while ducked in an active state, gainAfterPause gives exactly one SetVolume(1.0), no status, generation, Load or Resolve change | ✓ VERIFIED | Reducer CR-01 tests (4 parametrized + sequence) assert commands, status, generation and `loadsAndResolves == 0` |
-| 33 | 01-14: a focus gain outside Interrupted never starts playback | ✓ VERIFIED | "gainAfterPause in an active state with no duck changes nothing (CR-01)"; "start nothing" +27 |
-| 34 | 01-14: bootstrap uses AudioSessionConfiguration.music(), which sets no will-pause-when-ducked flag, and nothing in lib/ overrides it | ✓ VERIFIED | `bootstrap.dart:46`; audio_session `core.dart:548-557` music() has no `androidWillPauseWhenDucked` (only speech() sets it); `AndroidAudioManager.kt:359` sets it only when non-null; `grep androidWillPauseWhenDucked lib/` finds nothing |
-| 35 | 01-14: owner guide and planning contract say Android 8.0 / minSdk 26; 01-07 truth matches G-01-7 | ✓ VERIFIED | `RELEASE-SIGNING.md:116`; 01-02-PLAN.md:44 amended; SKELETON.md:15; STACK.md:24; 01-07-PLAN.md:32. `.claude/CLAUDE.md` still says min 24 (IN-12): a follow-up, outside this truth's file list |
-| 36 | 01-15: a mid-song start shows the song at the first ready snapshot | ✓ VERIFIED | `radio_audio_handler.dart:567-581` replays `_pendingIcy` via `_onIcyTitle` before `_dispatch`; test "a title sent before the load is ready (a mid-song start) shows in full at ready, in a single notification redraw (G-01-6)" passes; mutation proof in 01-15-SUMMARY |
-| 37 | 01-15: while Playing, title = station name, artist = displaySubtitle = full line | ✓ VERIFIED | `media_session_mapping.dart:72-74`; mapping test "(G-01-6)" passes, with displayTitle null |
-| 38 | 01-15: a held title is discarded on every generation change before ready | ✓ VERIFIED | `_apply` clears `_pendingIcy` with `_readySeenForGeneration` (lines 422-423); other-station, pause and failed-attempt tests pass and failed under mutation |
-| 39 | 01-15: a title stamped with an older generation never shows | ✓ VERIFIED | Generation check first in `_onIcyTitle` (line 612); older-generation test passes. IN-11 advisory: a same-station fallback race could carry a title over (unevidenced, see Advisory) |
-| 40 | 01-15: latest pre-ready title wins; junk latest shows nothing and never 'null' | ✓ VERIFIED | Latest-wins test plus 5 parametrized junk tests pass |
-| 41 | 01-15: a post-ready title shows at once; an unchanged title republishes nothing; ready redraws once | ✓ VERIFIED | Mid-song test (`items` length 1), used-once test, existing dedupe tests |
-| 42 | 01-15: non-playing states keep their D-09 state text; only parseIcyTitle output reaches the session | ✓ VERIFIED | `mediaItemFor` else-branch; `_onSnapshot` calls neither `parseIcyTitle` nor `_setNowPlaying` (01-15 awk gate); per-state mapping tests pass |
+| 28 | 01-13: Wi-Fi lock only in Connecting, Playing, Buffering, Reconnecting | ✓ VERIFIED | Per-state group +19 green, including the new 'Paused after a refused start (CR-02)' row (lock released) |
+| 29 | 01-13: another app pauses for good; a swipe while paused ends the service | ✓ VERIFIED | permanentLoss → `_pause` → ReleaseFocus → `focusHeld` false; the CR-02 state with no focus held can no longer arise from a user start |
+| 30 | 01-12: offline wait, one fresh connection per outage, connectivity after pause starts nothing | ✓ VERIFIED | Covered by the PLAY-07 selection, green |
+| 31 | 01-14: CI and release fail any APK that is not minSdk 26 / targetSdk 36 | ✓ VERIFIED | `ci.yml:161,165`, `release.yml:157` unchanged |
+| 32 | 01-14: while ducked in an active state, gainAfterPause gives exactly one SetVolume(1.0) | ✓ VERIFIED | Reducer CR-01 +7 green |
+| 33 | 01-14: a focus gain outside Interrupted never starts playback | ✓ VERIFIED | `start nothing` +27 |
+| 34 | 01-14: bootstrap uses AudioSessionConfiguration.music() with no will-pause-when-ducked | ✓ VERIFIED | bootstrap.dart unchanged |
+| 35 | 01-14: owner guide and planning contract say Android 8.0 / minSdk 26 | ✓ VERIFIED | Unchanged; `.claude/CLAUDE.md` still says 24 (IN-12, info) |
+| 36 | 01-15: a mid-song start shows the song at the first ready snapshot | ✓ VERIFIED | G-01-6 +14 green after IN-11 |
+| 37 | 01-15: while Playing, title = station name, artist = full line | ✓ VERIFIED | `media_session_mapping.dart` unchanged |
+| 38 | 01-15: a held title is discarded on every generation change before ready | ✓ VERIFIED | G-01-6 green |
+| 39 | 01-15: a title stamped with an older generation never shows | ✓ VERIFIED | G-01-6 green; the IN-11 advisory from the last report is now closed (truth 50) |
+| 40 | 01-15: latest pre-ready title wins; junk shows nothing | ✓ VERIFIED | G-01-6 green |
+| 41 | 01-15: post-ready title at once; unchanged title republishes nothing | ✓ VERIFIED | G-01-6 green |
+| 42 | 01-15: non-playing states keep their D-09 text; only parseIcyTitle output reaches the session | ✓ VERIFIED | awk over `_onSnapshot`: no `parseIcyTitle` or `_setNowPlaying` call |
+| 43 | 01-16: Play during a call (app list/mini-player, notification/media card, headset/BT/steering wheel) plays nothing: focus is asked before any resolve or load, and a refusal shows Paused with no rotation, reconnect or connect timer | ✓ VERIFIED | `_start` (`state_machine.dart:897-941`) emits `[CancelAllTimers, StopTransport, ClearNowPlaying, RequestFocus(g)]` and nothing else when it does not own focus; `_focusGranted` is the only other source of StartTimer(connect)+Resolve; `_focusDenied` → `_pause`. Handler: "Play tapped in the app during a call" (zero loads/resolves for 10 fake minutes, Paused, 'Paused' subtitle) and the 4 parametrized entry points pass; e2e "tapping a station during a phone call plays nothing" passes. Verifier ran this handler test at RED 5dbd59c: fails (Connecting instead of Paused) |
+| 44 | 01-16: after a refusal the request is given back at once, so the next Play really asks Android; after hang-up Play starts, and the next call still pauses and resumes it with no new request | ✓ VERIFIED | `radio_audio_handler.dart:481-501` releases inside the RequestFocus command. Double-press test passes; the verifier deleted that release in a scratch worktree (M1) and exactly that test failed. "after the call …" test: `androidRequests` 2, resume after the gain makes no request |
+| 45 | 01-16: the engine is the single owner of activation; focus is requested only by a start that does not own it; rotation, reconnect, stall/network reloads, the post-call resume and a station change while playing never ask again | ✓ VERIFIED | Gate greps pass (flag false, single `setActive(true)` file). Reducer "a whole session … requests focus exactly once" passes (1 RequestFocus, 0 ReleaseFocus, `focusHeld` true). `_resumeAfterInterruption` passes `afterGain: true` |
+| 46 | 01-16: a station started while Interrupted plays nothing over the call: the waiting request is given back, focus requested again, the refusal ends Paused on the new station; a later gain starts nothing | ✓ VERIFIED | `_start` inserts ReleaseFocus before RequestFocus when Interrupted and not `afterGain` (line 937). Reducer Interrupted tests (incl. ducked variant restoring volume) and handler Interrupted test pass (`androidRequests` 2, loads stay 1). Planner-discretion rule; owner confirmation is human item 2 |
+| 47 | 01-16: after a refusal nothing is held (playing false, Wi-Fi lock and focus released, no timer); a throwing request is a refusal; two presses in one call both stay paused | ✓ VERIFIED (coincidental-reliance) | Per-state row 'Paused after a refused start (CR-02)' green; throw test passes and the code releases on a throw. The throw test's `requestCached false` holds only because the fake throws before storing (IN-15, fixture-only) |
+| 48 | 01-16: a stale grant/refusal changes nothing; a refusal never pauses a playing station; resting states start nothing on any event (PLAY-10) | ✓ VERIFIED | `_awaitsFocus` guard (generation, Connecting, `!focusHeld`); reducer stale/no-op test and the 'start nothing' loop with FocusGranted/FocusDenied (+27) pass |
+| 49 | 01-16: the request runs only after Connecting (playing: true, loading) is published (Pitfall G) | ✓ VERIFIED | `_drain` calls `_apply` before `_execute`; handler "Android is asked only after Connecting … is published" captures `playing: true, loading` at `activate()`. Device FGS timing: human item 1 step 6 |
+| 50 | 01-16: a same-station fallback clears now-playing (IN-11); a mid-song start still shows the held title in one redraw (G-01-6) | ✓ VERIFIED | `ClearNowPlaying` at `state_machine.dart:1184` (`_nextCandidate`) and `:1240` (`_nextStream`); reducer IN-11 +3 and handler IN-11 +1 pass (handler asserts the replayed title shows, then null after the fallback); G-01-6 +14 green |
 
-**Score:** 39/42 truths verified (1 override included; 0 present-but-behavior-unverified). 1 FAILED (partial: CR-02) and 2 UNCERTAIN (owner device).
+**Score:** 48/50 truths verified (1 override included; 0 present-but-behavior-unverified). 2 UNCERTAIN (truths 4 and 5, owner devices). 0 FAILED.
 
 ### Required Artifacts
 
 | Artifact | Expected | Status | Details |
 |----------|----------|--------|---------|
-| `lib/features/playback/engine/state_machine.dart` | CR-01 row in `_focusChanged` | ✓ VERIFIED | Lines 1350-1377, documented, tested |
-| `lib/features/playback/engine/audio_session_port_impl.dart` | Doc updated for minSdk 26; mapping unchanged | ✓ VERIFIED | `focusChangeFor` unchanged; stale API 24/25 sentence removed |
-| `android/app/build.gradle.kts` | `minSdk = 26` | ✓ VERIFIED | Line 38 |
-| `.github/workflows/ci.yml`, `release.yml` | `(sdkVersion\|minSdkVersion):'26'` | ✓ VERIFIED | Whole-line match in both |
-| `docs/RELEASE-SIGNING.md` | "8.0 (API 26)" | ✓ VERIFIED | Line 116 |
-| `lib/features/playback/engine/radio_audio_handler.dart` | `_pendingIcy` hold and replay | ✓ VERIFIED | Lines 169, 422-423, 567-581, 611-616 |
-| `lib/features/playback/engine/media_session_mapping.dart` | artist = `nowPlaying.text` | ✓ VERIFIED | Line 73 |
-| `lib/features/playback/engine/just_audio_stream_player.dart` | Focus owned by the engine | ⚠️ VERIFIED with defect | `handleAudioSessionActivation: true` is the CR-02 root |
+| `lib/features/playback/engine/ports.dart` | `Future<bool> activate()` | ✓ VERIFIED | Present, documented, implemented by the impl and the fake |
+| `lib/features/playback/engine/audio_session_port_impl.dart` | `activate()` over `setActive(true)` | ✓ VERIFIED | Lines 29-33; the only `setActive(true)` in lib/ |
+| `lib/features/playback/engine/just_audio_stream_player.dart` | `handleAudioSessionActivation: false`; `play().ignore()` (WR-07) | ✓ VERIFIED | Lines 23, 110; `await stop()` (90) before `_generation = generation` (91) |
+| `lib/features/playback/engine/state_machine.dart` | RequestFocus, FocusGranted/FocusDenied, `focusHeld`, `_forgetFocusOnRelease`, IN-11 clears | ✓ VERIFIED | Lines 98/169 (field), 437-455 (events), 527-540 (command), 760-774 (wrapper), 897-969 (rows), 1184/1240 (IN-11) |
+| `lib/features/playback/engine/radio_audio_handler.dart` | RequestFocus arm with in-command release | ✓ VERIFIED | Lines 481-501; class doc updated |
+| `test/support/fakes.dart` | Fake that refuses and models the stored request | ✓ VERIFIED | Matches `AndroidAudioManager.kt:345-388` for the refusal and abandon paths; throw path diverges (IN-15) |
+| `COVERAGE.md` | `audio_session.setActive(true)` INTEGRATE row; delayed-gain OPT-OUT | ✓ VERIFIED | Lines 48, 53; api-coverage gate `"passed": true` |
 
 ### Key Link Verification
 
 | From | To | Via | Status |
 |------|----|-----|--------|
-| radio_audio_handler.dart | state_machine.dart | `focusChanges` → `FocusChanged` → `_focusChanged` → `SetVolume` → `player.setVolume` | WIRED (handler CR-01 test: volumes `[0.3, 1.0]`) |
-| ci.yml | build.gradle.kts | release-apk-checks builds the APK and asserts badging 26/36 | WIRED (CI run on the PR is a human item) |
-| bootstrap.dart | audio_session music() | `session.configure(const AudioSessionConfiguration.music())` | WIRED |
-| `_onSnapshot` | now_playing_parser | replay through `_onIcyTitle` → `parseIcyTitle` | WIRED |
-| `_publishStatus` | `mediaItemFor` | `nowPlaying: _nowPlaying` | WIRED |
-| JustAudioStreamPlayer.load | handler generation guard | `await stop()` before `_generation = generation` | WIRED |
-| Engine | Android audio focus | just_audio `play()` → `setActive(true)` (implicit) | ⚠️ PARTIAL: a denial never reaches the engine, and the plugin caches it (CR-02) |
+| state_machine `_start` | handler `_execute` | `RequestFocus(g)` → `_session.activate()` → `FocusGranted(g)` / `FocusDenied(g)` | WIRED (tracer log `['stop', 'activate', 'load']`) |
+| handler RequestFocus arm | audio_session_port_impl | refusal → `_session.release()` → `setActive(false)` → `abandonAudioFocus` clears the stored request | WIRED (M1 proves it is load-bearing) |
+| handler | state_machine `_focusGranted` | the only source of a requesting start's StartTimer(connect)+Resolve | WIRED |
+| just_audio_stream_player | just_audio `play()` | flag false skips `setActive(true)` (`just_audio.dart:1098`) | WIRED |
+| Engine | Android audio focus | engine-owned request, previously PARTIAL (CR-02) | WIRED |
+| bootstrap | audio_session music() | unchanged | WIRED |
+| `_publishStatus` | `mediaItemFor` | unchanged | WIRED |
 
 ### Data-Flow Trace (Level 4)
 
 | Artifact | Data | Source | Real data | Status |
 |----------|------|--------|-----------|--------|
-| Notification / lock screen | MediaItem.artist | ICY `IcyTitle` → `_pendingIcy`/`_onIcyTitle` → `parseIcyTitle` → `_setNowPlaying` → `mediaItemFor` | Yes | ✓ FLOWING |
-| Mini-player | nowPlaying text | `nowPlayingProvider` ← handler `nowPlayingStream` | Yes | ✓ FLOWING |
-| Player volume | duck state | `FocusChange` from audio_session → reducer → `SetVolume` | Yes | ✓ FLOWING |
+| Notification / lock screen | MediaItem.artist | ICY → `_pendingIcy`/`_onIcyTitle` → `parseIcyTitle` → `_setNowPlaying` → `mediaItemFor`; cleared on fallback | Yes | ✓ FLOWING |
+| Mini-player | status label | handler status → `PlaybackStatus.paused` after a refusal → 'Paused' (e2e finds the text) | Yes | ✓ FLOWING |
+| Player start | focus grant | Android → `setActive(true)` result → FocusGranted/FocusDenied → reducer | Yes | ✓ FLOWING |
 
 ### Behavioral Spot-Checks
 
-The orchestrator ran the full suite once at HEAD: `flutter analyze` clean, `flutter test` 617 passed. I ran only named tests:
+The orchestrator ran the full suite at HEAD (analyze clean, 645 pass). I ran only named selections:
 
 | Behavior | Command | Result | Status |
 |----------|---------|--------|--------|
-| CR-01 reducer rows | `flutter test test/features/playback/engine/state_machine_test.dart --plain-name "CR-01"` | +6 All tests passed | ✓ PASS |
-| CR-01 handler reload during duck | `flutter test test/features/playback/engine/radio_audio_handler_test.dart --plain-name "CR-01"` | +1 All tests passed | ✓ PASS |
-| PLAY-10 rows unchanged | `state_machine_test.dart --plain-name "start nothing"` | +27 | ✓ PASS |
-| Calls/ducks/unplug handler group | `radio_audio_handler_test.dart --plain-name "calls, navigation prompts"` | +14 | ✓ PASS |
-| G-01-6 mapping | `media_session_mapping_test.dart --plain-name "G-01-6"` | +1 | ✓ PASS |
-| G-01-6 handler | `radio_audio_handler_test.dart --plain-name "G-01-6"` | +14 | ✓ PASS |
-| Release APK SDK levels | `aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk` | `minSdkVersion:'26'`, `targetSdkVersion:'36'`, no POST_NOTIFICATIONS | ✓ PASS |
-| CR-02 plugin behaviour | `sed -n 340,370p ~/.pub-cache/.../audio_session-0.2.4/.../AndroidAudioManager.kt`; `grep -n setActive just_audio-0.10.6/lib/just_audio.dart` | Request stored before the call, early `return true` when non-null, never cleared on failure; the only `setActive` is `setActive(true)` in `play()` | ✗ defect confirmed (source) |
+| Reducer CR-02 | `state_machine_test.dart --plain-name "CR-02"` | +15 | ✓ PASS |
+| Handler CR-02 | `radio_audio_handler_test.dart --plain-name "CR-02"` | +12 | ✓ PASS |
+| Widget tracer | `flutter test test/app/tracer_e2e_test.dart` | +2 | ✓ PASS |
+| IN-11 | reducer / handler `--plain-name "IN-11"` | +3 / +1 | ✓ PASS |
+| PLAY-10 | `--plain-name "start nothing"` | +27 | ✓ PASS |
+| CR-01 regression | reducer / handler `"CR-01"` | +7 / +1 | ✓ PASS |
+| G-01-6 regression | handler `"G-01-6"` | +14 | ✓ PASS |
+| Calls/ducks/unplug | handler `"calls, navigation prompts"` | +14 | ✓ PASS |
+| Locks/focus/FGS per state | handler `"Wi-Fi lock, focus and the foreground service per state"` | +19 | ✓ PASS |
+| Rotation / reconnect | handler `"fallback rotation"`; reducer `"PLAY-08"`, `"PLAY-07"` | +11; +13, +55 | ✓ PASS |
+| Fail-first | handler "Play tapped in the app during a call" at RED `5dbd59c` (scratch worktree) | `-1`: expected Paused, actual Connecting | ✓ PASS (RED really red) |
+| Mutation M1 | delete the in-command `release()` (scratch worktree, HEAD) | handler CR-02 `+11 -1`: only the double-press test fails | ✓ PASS (test load-bearing) |
+| Mutation M2 | FocusDenied → `_nextCandidate` (scratch worktree, HEAD) | reducer CR-02, handler CR-02 and the e2e refusal test fail | ✓ PASS (tests load-bearing) |
+| Activation gates | `grep` flag, `grep -rln "setActive(true)" lib/`, awk load order | flag false only; one file; 90 < 91 | ✓ PASS |
+| Other activation paths | `grep setActive` in audio_service 0.18.19 / just_audio 0.10.6 | just_audio: only line 1098 (gated); audio_service: only `setActive(false)` in deprecated `onStop` | ✓ PASS |
+
+The scratch worktree was removed, and the repo working tree matches its state at the start.
 
 ### Probe Execution
 
@@ -202,112 +210,104 @@ No `scripts/*/tests/probe-*.sh` exist, and no plan declares a probe. Step 7c: N/
 
 ### Requirements Coverage
 
-All 20 phase IDs are claimed by plans (01-14: PLAY-05, PLAT-01; 01-15: STRM-05; the rest as before). REQUIREMENTS.md maps exactly these 20 to Phase 1, so none are orphaned.
+All 20 phase IDs appear in plan frontmatter (union of `requirements:` across 01-01..01-16), and REQUIREMENTS.md maps exactly these 20 to Phase 1. None is orphaned.
 
 | Requirement | Source Plans | Status | Evidence |
 |-------------|--------------|--------|----------|
 | PLAY-01 | 01,07,10,13 | ✓ SATISFIED | FGS table; UAT 4, 10 |
-| PLAY-02 | 01,06,07,08,15 | ✓ SATISFIED / ? lock screen | Notification ✓; lock screen G-01-3 |
+| PLAY-02 | 01,06,07,08,15 | ✓ SATISFIED / ? lock screen | G-01-3 pending |
 | PLAY-03 | 01,09,13 | ? NEEDS HUMAN | UAT 8 blocked |
-| PLAY-05 | 13,14 | ✗ PARTIAL | Ducking ✓ (CR-01 closed); calls and other apps fail after a play-during-call (CR-02). REQUIREMENTS.md marks it `[x] Complete`, which is premature |
+| PLAY-05 | 13,14,16 | ✓ SATISFIED (code) / ? device | CR-02 closed; device check human item 1 |
 | PLAY-06 | 13 | ✓ SATISFIED (code) / ? device | UAT 14 blocked |
-| PLAY-07 | 10,11,12 | ✓ SATISFIED | UAT 11 (WR-05 same-type caveat) |
+| PLAY-07 | 10,11,12 | ✓ SATISFIED | UAT 11 (WR-05 caveat) |
 | PLAY-08 | 05,09,11 | ✓ SATISFIED | UAT 16 |
-| PLAY-10 | 09,10,12,13 | ✓ SATISFIED | CR-02 audio follows a user PLAY, so no user pause/stop is overridden |
+| PLAY-10 | 09,10,12,13,16 | ✓ SATISFIED | 'start nothing' +27 including the focus events |
 | PLAY-11 | 01,03,09,10 | ✓ SATISFIED | UAT 15 |
 | STRM-01 | 01,05 | ✓ SATISFIED | UAT 5 |
-| STRM-02 | 04,05 | ✓ SATISFIED (override for non-.m3u8 in release) | Sniff tests + debug station |
-| STRM-03 | 04,05 | ✓ SATISFIED (code; override for release) | Resolver tests |
-| STRM-04 | 01,04,05 | ✓ SATISFIED | БГ Радио http:// in UAT 5 |
-| STRM-05 | 05,06,08,15 | ✓ SATISFIED (code) / ? UAT 6 re-run | G-01-6 fixed and tested |
+| STRM-02 | 04,05 | ✓ SATISFIED (override for release) | Sniff tests + debug station |
+| STRM-03 | 04,05 | ✓ SATISFIED (override for release) | Resolver tests |
+| STRM-04 | 01,04,05 | ✓ SATISFIED | БГ Радио http:// |
+| STRM-05 | 05,06,08,15,16 | ✓ SATISFIED (code) / ? UAT 6 re-run | G-01-6 + IN-11 |
 | APP-06 | 07,11 | ✓ SATISFIED | WR-04 caveat |
-| APP-07 | 01,02,07,13 | ✓ SATISFIED | UAT 9 observed |
-| PLAT-01 | 02,14 | ✓ SATISFIED / ? API 26 install | Gradle, CI, badging 26/36 |
+| APP-07 | 01,02,07,13 | ✓ SATISFIED | UAT 9 |
+| PLAT-01 | 02,14 | ✓ SATISFIED / ? API 26 install | Gradle, CI badging |
 | PLAT-03 | 13 | ? NEEDS HUMAN | Xiaomi/Samsung |
 | PLAT-04 | 02 | ✓ SATISFIED | WR-06 caveat |
-| PLAT-06 | 01,02,13 | ✓ SATISFIED with caveat | WR-02 (Interrupted unbounded). CR-02 holds no wake lock beyond normal playback |
+| PLAT-06 | 01,02,13 | ✓ SATISFIED with caveat | WR-02 (Interrupted unbounded; now also keeps focus). A refused start holds nothing |
+
+The REQUIREMENTS.md traceability table still reads "Gaps Found" for most rows. That is tracker state for the orchestrator to update, not a code gap.
 
 ### Prohibitions
 
 | Plan | Statement (short) | Tier | Disposition |
 |------|-------------------|------|-------------|
-| 01-05 | Only official streams; no silent substitutes (D-03) | judgment | Unchanged: non-authoritative LLM judgment consistent. **unverified-prohibition: human review recommended** (human item 7a) |
-| 01-11 | No listening activity transmitted or persisted; diagnostics only in debug/profile | test | **Flagged (fail-closed), unchanged.** `_log` (radio_audio_handler.dart:676) still keeps the in-memory ring buffer in release. Human item 7b |
-| 01-13 | No unrequested audio | test | ✓ Enforced by named tests ("start nothing" +27 after 01-14). CR-02 audio is requested by a user PLAY, so it does not violate this statement. It violates the call/focus truth (gap 1) |
+| 01-16 | MUST NOT play over a call or another app's focus after a refusal; no Load for a refused start; no rotation, reconnect, wait or retry | test | ✓ Enforced. Wired tests: reducer "a refused start never rotates", handler zero-loads tests, double press, Interrupted tap, e2e. Fail-first confirmed at RED 5dbd59c and by M1/M2, all run by the verifier |
+| 01-13 | No unrequested audio | test | ✓ Enforced ('start nothing' +27) |
+| 01-05 | Only official streams; no silent substitutes (D-03) | judgment | Unchanged. **unverified-prohibition: human review recommended** (human item 9a) |
+| 01-11 | No listening activity transmitted or persisted; diagnostics debug-only | test | **Flagged (fail-closed), unchanged.** The release ring buffer remains, and 01-16 adds focus entries to it (T-16-07 accepted). Human item 9b |
 
 ### Test Quality Audit
 
 | Test File | Linked Req | Skipped | Circular | Assertion Level | Verdict |
 |-----------|-----------|---------|----------|-----------------|---------|
-| state_machine_test.dart (CR-01) | PLAY-05 | 0 | No | Behavioral (exact commands, status, generation) | ✓ RED-first (6 failed on old code) |
-| radio_audio_handler_test.dart (CR-01, G-01-6) | PLAY-05, STRM-05 | 0 | No | Behavioral (fakeAsync, volumes, loads, item counts) | ✓ RED-first; mutation-checked (01-15) |
-| media_session_mapping_test.dart (G-01-6) | STRM-05, PLAY-02 | 0 | No | Value | ✓ |
-| fakes.dart FakeAudioSessionPort | PLAY-05 | n/a | n/a | n/a | ⚠️ Cannot deny a request or model audio_session's cached request, so CR-02 is a blind spot |
+| state_machine_test.dart (CR-02, IN-11) | PLAY-05, PLAY-10, STRM-05 | 0 | No | Exact command lists, state, generation, `focusHeld` | ✓ RED-first (verified), mutation-sensitive (M2) |
+| radio_audio_handler_test.dart (CR-02, IN-11) | PLAY-05, STRM-05 | 0 | No | fakeAsync loads, resolves, Android request counts, media-session state | ✓ RED-first (verified), M1 and M2 sensitive |
+| tracer_e2e_test.dart | PLAY-05 | 0 | No | Call-log order, widget text, lock and focus state | ✓ M2 sensitive |
+| fakes.dart FakeAudioSessionPort | PLAY-05 | n/a | n/a | n/a | ✓ Models the stored request; ⚠️ throw path and event gating diverge from the plugin (IN-15) |
 
-Disabled tests: 0. Circular: 0. Debt markers (TBD/FIXME/XXX/TODO/HACK) in the files changed by 01-14/01-15: none.
+Debt markers (TBD/FIXME/XXX/TODO/HACK) in the six lib/fake files changed by 01-16: none.
 
 ### Anti-Patterns Found
 
 | File | Line | Pattern | Severity | Impact |
 |------|------|---------|----------|--------|
-| just_audio_stream_player.dart | 19, 103 | Implicit focus activation per Load; denial invisible (CR-02) | 🛑 Blocker (truth 11 FAILED) | Gap 1. Evidence: pinned plugin source, reproducible with the sed/grep commands above. File not modified since the previous pass; this blocks as a falsified must-have (Step 3), not as a Step 7 opinion |
-| radio_audio_handler.dart | 567-581 | Replay before reduce; fallback does not clear (IN-11) | 📋 Advisory | Unevidenced race, same-station only |
-| state_machine.dart | 1391-1414 | Interrupted unbounded (WR-02) | ⚠️ Warning | Carried forward; owner decision |
-| stream_resolver.dart | 206-314 | `unknown` non-audio/* never handed to ExoPlayer (WR-03) | ⚠️ Warning | Matters for Phase 2 Radio Browser |
+| state_machine.dart | 1474-1481, 1498-1503 | CR-01 row now unreachable; doc's example ("a start from Interrupted") is wrong because that start's ReleaseFocus clears `ducked` (IN-14) | ℹ️ Info | Stale comments in code and two CR-01 tests; behaviour correct |
+| state_machine.dart | 1517-1540 | Interrupted unbounded (WR-02), now also holding focus | ⚠️ Warning | Carried forward; owner decision |
+| stream_resolver.dart | 206-314 | `unknown` non-audio/* never handed to ExoPlayer (WR-03) | ⚠️ Warning | Phase 2 Radio Browser |
 | bootstrap.dart | 41-96 | No failure handling before runApp (WR-04) | ⚠️ Warning | Carried forward |
 | connectivity_port_impl.dart | 61-99 | Debounce loses same-type switches (WR-05) | ⚠️ Warning | Carried forward |
 | release.yml | 92-99 | Signs without analyze/test (WR-06) | ⚠️ Warning | Carried forward |
-| just_audio_stream_player.dart | 103 | `unawaited(play())` with no error handler (WR-07) | ⚠️ Warning | Carried forward |
-| .claude/CLAUDE.md | 58, 130, 210 | Still states minSdk 24 (IN-12) | ℹ️ Info | Owner follow-up from 01-14: regenerate the stack section |
+| fakes.dart | 343-379 | Throw before store; events without held focus (IN-15) | 📋 Advisory | Test fidelity; see coincidental reliance |
+| state_machine.dart | 906-907 | Stale `focusHeld` window after plugin-side abandon (IN-16) | 📋 Advisory | Self-correcting; unevidenced |
+| .claude/CLAUDE.md | 58, 130, 210 | Still states minSdk 24 (IN-12) | ℹ️ Info | Owner follow-up |
+
+WR-07 and IN-11 from the previous report are resolved: `play().ignore()` at line 110, and ClearNowPlaying in both fallback rows.
 
 ### Advisory (New Scope, Unevidenced)
 
 | # | Finding | Category | Why Advisory |
 |---|---------|----------|--------------|
-| 1 | IN-11: the held-title replay plus a Connecting→Connecting fallback without ClearNowPlaying can carry a title of the same station into the next load | other | New scope, no deterministic evidence (a race the review itself rates unlikely). It becomes reachable once the CR-02 fix defers `play()`, so fold `ClearNowPlaying` into `_nextCandidate`/`_nextStream` in the same plan |
+| 1 | IN-16: a start reduced between the plugin's own abandon on AUDIOFOCUS_LOSS and the queued permanentLoss loads without a request, then is paused | other | New scope, review reasoning only; the window is milliseconds and ends Paused |
+| 2 | IN-15: the fake's throw path and ungated events make one assertion vacuous | other | Test fidelity; the app code is correct on that path by reading |
 
 ### How the code review findings affect the must-haves
 
-- **CR-01: resolved.** The reducer row is correct and tested. minSdk 26 removes the API levels where Android hands ducking to the app, and the row covers OEMs that still do.
-- **CR-02: breaks a must-have, conditionally.** It does not affect the path the owner tested (the radio is playing and a call arrives). It does falsify SC4/PLAY-05 "a call pauses the radio" and the 01-13 "another media app pauses it" truth on a reachable path. A play during a call plays over that call, and every later call, media app and prompt is ignored until the user pauses or stops. I did not inflate it into PLAY-10: the audio follows a user PLAY, and the engine does not restart anything the user paused or stopped. The prior report graded WR-01 as "20-60 s Connecting, then allStreamsFailed". The plugin source shows that was wrong: the request is cached, not retried. This is the same evidence standard as CR-01 (source-confirmed, reachable, no device repro), so it is a gap for consistency.
-- **WR-02..WR-07, IN-02..IN-13:** no Phase 1 must-have falsified (IN-11 is advisory, see above).
-
-### Decision Coverage
-
-All 17 trackable CONTEXT.md decisions are honored (`check.decision-coverage-verify`: 17/17). Non-blocking gate.
+- **CR-02: resolved, confirmed independently.** I did not rely on the SUMMARY or the review. I read the pinned plugin sources (the stored request at `AndroidAudioManager.kt:345-364`, the gated `setActive(true)` in just_audio) and the four changed engine files. I ran the RED test (it fails), and I reproduced both mutations (each turns the intended tests red).
+- **IN-11, WR-07: resolved** (code at the cited lines, tests green).
+- **IN-14/15/16: info only.** None falsifies a must-have. IN-15 is recorded as coincidental reliance on truth 47.
+- **WR-02..WR-06:** unchanged; no Phase 1 must-have falsified.
 
 ### Human Verification Required
 
-These remain once gap 1 is closed (full list in the frontmatter):
+1. **CR-02 device check** (01-16 Task 2): Play during a call from the app and from BT/car; Play after hang-up; a second call; a station tap while Interrupted; the Pitfall G headset PLAY after a 5-minute screen-off pause.
+2. **Owner decision: confirm or revert** the rule that a user start while Interrupted asks Android again (and so ends Paused during a call).
+3. **API 26 install and CI badging** (01-14).
+4. **UAT test 6 re-run** (G-01-6).
+5. **G-01-3 lock-screen controls.**
+6. **PLAT-03 on Xiaomi and Samsung**, plus the FGS video.
+7. **UAT tests 8 and 14**: headset, BT and car buttons; unplug and disconnect.
+8. **UAT test 7 TalkBack.**
+9. **Prohibition review**: official URLs (01-05), release diagnostics ring buffer (01-11).
 
-1. **API 26 install and CI badging** (01-14; replaces UAT 17).
-2. **UAT test 6 re-run** (G-01-6): mid-song start shows the full line at once; switching never shows the previous song.
-3. **G-01-3 lock-screen controls**: device setting check and a second phone.
-4. **PLAT-03 on Xiaomi and Samsung**, 60 min screen-off, plus the FGS video.
-5. **UAT tests 8 and 14**: headset, BT and car buttons; unplug and disconnect (blocked on hardware).
-6. **UAT test 7 TalkBack.**
-7. **Prohibition review**: official URLs (01-05), and the release diagnostics ring buffer (01-11).
-8. **After the CR-02 fix:** play from the app (and, if possible, from BT/steering wheel) during a call. Expected: no audio over the call; after hang-up, a later call still pauses the radio.
+Full test steps and expected results are in the frontmatter.
 
 ### Gaps Summary
 
-Both previous gaps are closed in code and tests, not just in SUMMARYs. CR-01 has a RED-first reducer row with handler coverage, and minSdk 26 is in Gradle, both CI gates and the release APK badging. G-01-6 is fixed with mutation-checked tests. The SC1 format matrix is closed by the accepted override and the ROADMAP amendment.
+No gaps remain. The single previous gap, CR-02, is closed at its root. The engine is now the only caller that activates the audio session: just_audio runs with activation off, and `setActive(true)` exists in one adapter. A start that does not own focus asks Android before it resolves anything. A refusal is given back inside the same command and reduces to Paused, so audio_session's stored request can no longer answer a later load with a false grant. I re-ran the relevant selections, confirmed that the RED commit really fails, and reproduced both planned mutations in a throwaway worktree. The rest of the phase shows no regressions in rotation, reconnect, ducking, unplug, PLAY-10, per-state locks or now-playing.
 
-One gap remains, with a single root cause: **the engine does not own audio-focus activation (CR-02).** just_audio activates the session implicitly on every Load. audio_session 0.2.4 caches a denied request and then reports every later request as granted. A play pressed during a phone call therefore plays over the call after the 10 s connect timeout. From then until the user pauses or stops, the app holds no focus: calls, other media apps and navigation prompts no longer affect it. The fix is the engine-owned activation that REVIEW proposed for CR-01 and 01-14 deliberately deferred: `handleAudioSessionActivation: false`, `AudioSessionPort.activate()`, a `RequestFocus` command, release-on-denial, and a `FocusDenied` event outside stream rotation, plus a fake that can deny. Fold the IN-11 `ClearNowPlaying` into the same plan.
-
-**Escalation (owner decision).** If you would rather ship Phase 1 and fix this in Phase 4 hardening, the deviation is narrow: it needs a user-initiated play during an active call. It can be accepted with an override. No later phase currently names it, so it is not deferred automatically.
-
-```yaml
-overrides:
-  - must_have: "A phone call pauses the radio and it resumes by itself at the live edge after hang-up, and other media apps pause it"
-    reason: "CR-02 needs a user-initiated play while a call holds focus; the call-during-playback path is verified on device (UAT 13). Engine-owned focus activation is scheduled in {phase/plan}."
-    accepted_by: "{owner}"
-    accepted_at: "{ISO timestamp}"
-```
-
-With the gap fixed (or overridden), the phase moves to `human_needed` with the device checks above.
+The status is `human_needed`, not `passed`. Playback phases need owner checks on a physical phone (D-16), and nine items are open. The most important is item 1, which proves on a device what the tests prove against a faithful fake. Item 2 is a pending product decision on one reversible rule.
 
 ---
 
-_Verified: 2026-11-30T04:46:07Z_
+_Verified: 2026-12-13T13:57:13Z_
 _Verifier: Claude (gsd-verifier)_
