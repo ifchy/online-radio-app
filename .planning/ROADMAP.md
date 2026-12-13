@@ -37,7 +37,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   4. A phone call with the screen off pauses the radio, and it resumes after hang-up. Navigation prompts duck the audio. Unplugging headphones or disconnecting Bluetooth pauses it. Resuming after a 5-minute user pause plays live audio, not stale buffer. Nothing restarts playback that the user paused or stopped.
   5. The app installs on Android 8.0 (minSdk 26, raised from 24 on 2026-11-29) through current Android (target 36). Every PR runs `flutter analyze` and `flutter test` in CI, version tags produce a signed release AAB, and no key or secret exists in the public repo. The first-launch date is stored on the very first run, and no tracking SDK is present.
 
-**Plans**: 15/16 plans executed (11 waves; 01-14, 01-15 and 01-16 are gap closure from UAT and verification)
+**Plans**: 16/16 plans executed (11 waves; 01-14, 01-15 and 01-16 are gap closure from UAT and verification)
 
 Plans:
 **Wave 1**
@@ -87,7 +87,7 @@ Plans:
 
 **Wave 11** *(gap closure, blocked on Wave 10 completion)*
 
-- [ ] 01-16-PLAN.md — Play pressed during a phone call stays paused: the engine owns audio-focus activation, a refused request loads nothing and releases focus, so later calls and other apps still pause the radio (verification gap CR-02; IN-11 fold-in)
+- [x] 01-16-PLAN.md — Play pressed during a phone call stays paused: the engine owns audio-focus activation, a refused request loads nothing and releases focus, so later calls and other apps still pause the radio (verification gap CR-02; IN-11 fold-in)
 
 **UI hint**: yes
 **Notes**: This is the heaviest phase. It holds the explicit playback state machine (including `Interrupted(transient)`), the FGS policy, the stall watchdog, reconnect with backoff and jitter, fallback rotation, the `.pls`/`.m3u` resolver, cp1251 repair, the Wi-Fi lock check, the `PlayContext`/next-prev engine API and the media-ID scheme. `/gsd-plan-phase 1` should run with research (strong flag). Record the unlisted FGS demo video as soon as background playback works, because Play needs it for the declaration in Phase 4. If the phase proves too big for one verified increment, split it with `/gsd-phase --insert` into a skeleton part and a resilience part.
@@ -153,7 +153,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Playback Engine & Walking Skeleton | 15/15 | In Progress|  |
+| 1. Playback Engine & Walking Skeleton | 16/16 | In Progress|  |
 | 2. Station Catalogue, Search & Browse | 0/TBD | Not started | - |
 | 3. Listening Experience | 0/TBD | Not started | - |
 | 4. Hardening, Closed Testing & Store Release | 0/TBD | Not started | - |
