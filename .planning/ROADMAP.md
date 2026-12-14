@@ -15,7 +15,7 @@ Granularity is coarse, so the work is grouped into 4 phases. The brief's separat
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Playback Engine & Walking Skeleton** - Reliable background live-radio playback of ~5 hard-coded Bulgarian stations, verified on physical phones
+- [x] **Phase 1: Playback Engine & Walking Skeleton** - Reliable background live-radio playback of ~5 hard-coded Bulgarian stations, verified on physical phones (completed 2026-12-14)
 - [ ] **Phase 2: Station Catalogue, Search & Browse** - Curated remotely updatable Bulgarian catalogue, Radio Browser worldwide, script-insensitive search, app shell
 - [ ] **Phase 3: Listening Experience** - Favourites, recents, one-tap resume, now-playing screen, next/prev, sleep timer, share, BG/EN, theme, edge-to-edge
 - [ ] **Phase 4: Hardening, Closed Testing & Store Release** - Error UX, reporting, battery hint, accessibility, performance, closed test from day one, production on Google Play
@@ -153,7 +153,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Playback Engine & Walking Skeleton | 16/16 | In Progress|  |
+| 1. Playback Engine & Walking Skeleton | 16/16 | Complete    | 2026-12-14 |
 | 2. Station Catalogue, Search & Browse | 0/TBD | Not started | - |
 | 3. Listening Experience | 0/TBD | Not started | - |
 | 4. Hardening, Closed Testing & Store Release | 0/TBD | Not started | - |

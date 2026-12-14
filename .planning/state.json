@@ -6,7 +6,7 @@
     {
       "number": "1",
       "name": "Playback Engine & Walking Skeleton",
-      "status": "in_progress"
+      "status": "complete"
     },
     {
       "number": "2",
@@ -26,8 +26,8 @@
   ],
   "next": {
     "command": "/gsd:progress --next",
-    "label": "Advance to the next step (verify)",
-    "reason": "Phase 01 of 4 · ready to verify"
+    "label": "Advance to the next step (plan phase 2)",
+    "reason": "Phase 2 of 4 — needs a plan"
   },
-  "updated_at": "2026-09-25T20:31:08.506Z"
+  "updated_at": "2026-12-14T05:36:38.432Z"
 }
