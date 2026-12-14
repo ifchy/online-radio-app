@@ -156,7 +156,7 @@ audited_head: 7eb11d5
 
 | Audit Date | Threats Total | Closed | Open | Run By |
 |------------|---------------|--------|------|--------|
-| 2026-12-14 | 66 | 66 | 0 | gsd-security-auditor (ASVS L1, block_on high), HEAD 7eb11d5 |
+| 2026-12-14 | 68 | 68 | 0 | gsd-security-auditor (ASVS L1, block_on high), HEAD 7eb11d5 |
 
 ---
 
