@@ -1,10 +1,10 @@
 ---
-status: partial
+status: diagnosed
 phase: 01-playback-engine-walking-skeleton
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md, 01-06-SUMMARY.md, 01-07-SUMMARY.md, 01-08-SUMMARY.md, 01-09-SUMMARY.md, 01-10-SUMMARY.md, 01-11-SUMMARY.md, 01-12-SUMMARY.md, 01-13-SUMMARY.md, 01-14-SUMMARY.md, 01-15-SUMMARY.md, 01-16-SUMMARY.md, 01-VERIFICATION.md]
 mode: mvp
 started: 2026-11-28T18:10:18Z
-updated: 2026-12-14T04:46:02Z
+updated: 2026-12-14T05:10:47Z
 ---
 
 ## Current Test
@@ -553,7 +553,7 @@ blocked: 2
 ```yaml
 - gap_id: G-01-3
   truth: "Lock the screen. Pause, play and stop from the lock screen and the notification. Each works. After Stop the notification disappears."
-  status: failed
+  status: device_check_pending
   reason: "User reported: control from notification works as expected but there is no contols on the lock screen, it is running on android 15, the phone is hammer iron 6"
   severity: major
   test: 3
@@ -565,6 +565,9 @@ blocked: 2
   disposition: "no code fix; confirm on device"
   recheck: "adb shell settings get secure media_controls_lock_screen (0 means off; enable 'Show media on lock screen'); check face unlock does not skip the lock screen; re-test on a near-stock Android 13-15 phone. Reopen as an app bug if another player shows lock-screen controls on the Hammer and eRadioto does not."
   recheck_result: "2026-12-14 test 78: adb shell settings get secure media_controls_lock_screen returned null in the beginning, i set it to 1 and then to 0, both cases there was no notification even though show media on lock screen is turned on. Not yet re-tested on a near-stock phone."
+  owner_note: "2026-12-14: owner believes it is device- or Android-version-specific; lock-screen controls were shown when testing eRadioto on previous phones."
+  recheck_root_cause: "2026-12-14 re-diagnosis (live SystemUI dump on the Hammer, read-only): face unlock is enrolled and 'face unlock skips the lock screen' is on by default (face_unlock_dismisses_keyguard unset -> config_faceAuthDismissesKeyguard=true), so KeyguardBypassController.bypassEnabled=true. Android 15 SystemUI then hides the whole lock-screen notification stack ('Override: bypass (keyguard)') and keeps media off the keyguard, for every app; this skin draws the media card inside that stack. media_controls_lock_screen has no effect while bypass is on. Positive control: the same release APK shows lock-screen controls on a stock Android 15 emulator. App notification/session setup unchanged since e38db8f. Contributing: media_controls_lock_screen left at 0 after test 78; waking with the enrolled power-key fingerprint skips the lock screen."
+  recheck_disposition: "no code fix; owner confirms with face skip-lock-screen off (adb shell settings put secure face_unlock_dismisses_keyguard 0), media_controls_lock_screen restored (adb shell settings delete secure media_controls_lock_screen), waking without the enrolled finger. Reopen as an app bug only if another player then shows lock-screen controls and eRadioto does not."
   debug_session: .planning/debug/lock-screen-media-controls-missing.md
 - gap_id: G-01-6
   truth: "Now-playing artist and title show in correct Cyrillic in the notification and appear right after playback starts, without waiting for the next song (01-08 D5)."
@@ -608,11 +611,18 @@ blocked: 2
   debug_session: .planning/debug/status-bar-icon-missing.md
 - gap_id: G-01-76
   truth: "After Play is pressed during a call from Stop (focus refused, Paused), the notification shows the station with 'На пауза' and its Play restarts the station after hang-up (CR-02, 01-16)."
-  status: failed
+  status: resolved
+  resolved_by: "diagnosis: expectation corrected (Android SystemUI hides an inactive media card)"
+  resolved_at: 2026-12-14
   reason: "User reported: it is a pass on (1) and (3), but (2) cannot be executed 100%  as there is no notificaion, but using the mini player works as expected"
   severity: minor
   test: 76
   notes: "Steps (1) and (3) pass. During/after the refused start there is no notification, so Play from the notification cannot be tested; Play from the mini-player after hang-up works."
+  root_cause: "Expected Android behaviour, not an app defect. Stop leaves a SystemUI media-resumption entry (active=false) keyed by package; the refused start's notification inherits it (resume -> active conversion), and SystemUI reactivates a player only on STATE_PLAYING. The refused start publishes only CONNECTING then PAUSED, so the card stays inactive: hidden in the collapsed shade and on the lock screen, visible only in fully expanded Quick Settings. The app and audio_service do post the notification (startForeground on Connecting playing:true, STOP_FOREGROUND_DETACH on Paused). Test 3 differs because that session reached PLAYING."
   artifacts: []
   missing: []
+  disposition: "no code fix; expectation corrected (as with G-01-7). Rejected workarounds: report PLAYING once during the call (contradicts owner decision 'Stay paused', misleads BT/car UIs); separate non-media notification (needs POST_NOTIFICATIONS)."
+  corrected_truth: "After a refused start that follows Stop, Android keeps eRadioto's media card inactive because the session has not played: not shown in the collapsed shade or on the lock screen; may appear in fully expanded Quick Settings as 'БГ Радио / На пауза' with Play. After hang-up, Play from the mini-player (or that card, or headset/Bluetooth PLAY) starts within about 3 s."
+  recheck: "Optional: repeat step (1), fully expand Quick Settings (second swipe) and look for the 'На пауза' card; adb shell dumpsys notification --noredact | grep -A5 bg.izk.radio shows the notification exists."
+  debug_session: .planning/debug/no-notification-after-refused-play.md
 ```

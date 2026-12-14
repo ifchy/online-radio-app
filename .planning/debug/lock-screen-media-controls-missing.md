@@ -2,7 +2,7 @@
 status: diagnosed
 trigger: "G-01-3 lock-screen-media-controls-missing: Media controls do not appear on the lock screen on a Hammer Iron 6 (Android 15), while the media notification/card controls in the shade work."
 created: 2026-11-28T21:18:28Z
-updated: 2026-11-28T21:50:00Z
+updated: 2026-12-14T13:10:00Z
 ---
 
 ## Current Focus
@@ -134,4 +134,132 @@ root_cause: "Not in app code. The lock-screen media player is a SystemUI surface
 confidence: "high that the cause is device-side, not app code; which device gate applies is unconfirmed (no device access)"
 fix: "(diagnosis only) none in app code"
 verification:
+files_changed: []
+
+## Re-check 2026-12-14
+
+### Current Focus (re-check)
+
+hypothesis: face-unlock bypass (KeyguardBypassController.bypassEnabled=true, observed) hides the lock-screen UMO on this phone; earlier note: the first diagnosis named media_controls_lock_screen as the most likely gate; UAT test 78 shows it is null (default on) and toggling 1/0 changes nothing, so either another device gate applies or something app-side differs from players that do work
+test: read-only adb inspection of the attached Hammer Iron 6 (dumpsys notification / media_session / SystemUI dumpables, secure settings), plus audio_service 0.18.19 source and app config
+expecting: SystemUI dump shows which KeyguardMediaController/MediaHierarchyManager gate is false; notification dump shows importance/visibility/flags for bg.izk.radio
+next_action: optional stock Android 15 emulator differential, then write the reasoning checkpoint and return ROOT CAUSE FOUND
+bug_class: Bohrbug (deterministic on this device)
+
+### Evidence (re-check)
+
+- timestamp: 2026-12-14T12:00:00Z
+  checked: adb devices on the dev machine
+  found: the Hammer Iron 6 is attached over wireless adb (serial 20250907443, mPTech Hammer_Iron_6, Android 15 / SDK 35, fingerprint Hammer/Hammer_Iron_6_EEA/HS2512:15/AP3A.240905.015.A2/1778565886:user/release-keys); also an API 26 emulator
+  implication: direct read-only device evidence is available; no device settings will be changed
+
+- timestamp: 2026-12-14T12:10:00Z
+  checked: adb shell settings get secure ... on the Hammer (read-only)
+  found: media_controls_lock_screen=0 (left at 0 by the owner's last toggle in test 78), lock_screen_show_notifications=1, lock_screen_allow_private_notifications=1, lock_screen_show_silent_notifications=1, lock_screen_show_only_unseen_notifications=0, face_unlock_dismisses_keyguard=null (resource default applies). SystemUI is /system_ext/priv-app/MtkSystemUI versionName 15.1.250620 plus overlays com.pri.systemui.overlay and com.mediatek.systemuiresoverlay
+  implication: lock-screen notification settings are permissive; the media setting is currently OFF and must be restored after testing; SystemUI is a MediaTek/ODM fork of AOSP 15 (package names com.android.systemui.media.controls.* match AOSP)
+
+- timestamp: 2026-12-14T12:12:00Z
+  checked: adb shell dumpsys media_session; dumpsys power; dumpsys window policy
+  found: no active session (nothing playing), wakefulness Asleep, keyguard showing. Last MediaButtonReceiver = bg.izk.radio/com.ryanheise.audioservice.MediaButtonReceiver; last audio playback uid 10306 = bg.izk.radio
+  implication: live playing state cannot be observed now; SystemUI's static gates can
+
+- timestamp: 2026-12-14T12:15:00Z
+  checked: adb shell dumpsys activity service com.android.systemui/.SystemUIService (KeyguardMediaController, DeviceEntryFaceAuthRepositoryImpl, MediaCarouselController, MediaDataManager dumpables)
+  found: |
+    KeyguardMediaController: visible=false, useSplitShade=false, bypassController.bypassEnabled=true, lastUsedStatusBarState=KEYGUARD
+    DeviceEntryFaceAuthRepositoryImpl: lockscreenBypassEnabled: true; FaceManager sensor ID 4, Strength 0 (convenience), Type 1; mFaceEnrolled: true; isFaceEnabledAndEnrolled=true
+    MediaDataManager/MediaCarouselController: eRadioto is in the carousel as a resumption entry (app=eRadioto, song=Радио 1, artist=RICHARD MARX - ANGELIA, resumption=true, active=false); carousel location 2, "only active true"
+  implication: SystemUI itself reports the keyguard face-unlock bypass as ENABLED on this phone. In AOSP 15 KeyguardMediaController.refreshMediaPosition requires !bypassController.bypassEnabled for the lock-screen media player, and MediaHierarchyManager treats the keyguard as "not on lockscreen" when bypass is on. This gate is independent of the app and of media_controls_lock_screen, which explains why null/1/0 made no difference and why another player also shows nothing
+
+- timestamp: 2026-12-14T12:25:00Z
+  checked: adb shell cmd overlay lookup (resource values) + settings list secure + dumpsys face
+  found: android:bool/config_faceAuthDismissesKeyguard = true (AOSP default is also true, core/res config.xml:5709); com.android.systemui:integer/config_face_unlock_bypass_override = 0 (no override); face_unlock_dismisses_keyguard unset; lockscreen.options=enable_facelock; FaceProvider sensor 4 has 1 enrolled template (accept 296 / reject 659); fingerprint sensor 5 (BIOMETRIC_STRONG) used for most unlocks
+  implication: face unlock is enrolled and "face unlock skips the lock screen" is ON by default (no one ever wrote the setting). This is exactly KeyguardBypassController.bypassEnabled (AOSP 15 KeyguardBypassController.kt:106-114, 147-151)
+
+- timestamp: 2026-12-14T12:30:00Z
+  checked: AOSP android15-release KeyguardMediaController.kt:188-201, MediaHierarchyManager.kt:1204-1224, NotificationWakeUpCoordinator.kt:487-496 (fetched to scratchpad)
+  found: |
+    stock AOSP hides lock-screen media in three places when bypassEnabled is true:
+    - KeyguardMediaController.visible requires isBypassNotEnabled
+    - MediaHierarchyManager: onLockscreen = !bypassEnabled && KEYGUARD, so the UMO never goes to LOCATION_LOCKSCREEN
+    - NotificationWakeUpCoordinator.overrideDozeAmountIfBypass(): on KEYGUARD with bypass, setHardDozeAmountOverride(dozing = true, "Override: bypass (keyguard)"), i.e. the whole notification stack (whose first child is the MediaContainerView) is drawn as dozed/hidden on the lock screen
+  implication: with face bypass on, AOSP 15 shows neither notifications nor the media player on the lock screen; only the icons. This matches the owner's words "there was no notification"
+
+- timestamp: 2026-12-14T12:35:00Z
+  checked: SystemUI dump NotificationWakeUpCoordinator + NotificationStackScrollLayout sections (Hammer, read-only)
+  found: hardDozeAmountOverride: 1.0, hardDozeAmountOverrideSource: "Override: bypass (keyguard)", mNotificationsVisible: false; NSSL mDozeAmount=1.0, hideAmount=1.0; NSSL child 0 = MediaContainerView (gone), child 1 = an AccuWeather notification row at visibility 4 (INVISIBLE), alpha 0.0
+  implication: the device is actively applying the bypass override that hides the notification stack on the keyguard. Not specific to eRadioto: the AccuWeather notification is hidden the same way
+
+- timestamp: 2026-12-14T12:40:00Z
+  checked: SystemUI log buffers (dumpsys ... SystemUIService buffers): KeyguardMediaControllerLog, MediaView, MediaTimeout, MediaCarouselCtlrLog, BiometricUnlockLogger, DozeLog (retained 12-13 13:41 .. 12-14 06:49 EET)
+  found: |
+    - eRadioto played at 05:26, 05:29, 05:33, 05:42:46-05:47:11, 05:47:24-05:55:56, 06:36:36-06:40:43 (MediaTimeout CONNECTING -> PLAYING -> NONE), each time added to the carousel as active: true
+    - the owner had the lock screen on (screen on, keyguard showing) while eRadioto was PLAYING at 05:43:09-05:43:12, 05:43:52-05:43:54, 05:45:29-05:45:32, 05:46:55-05:46:57 and 05:47:32-05:47:40; MediaView logged "location (setCurrentState): -1 -> 2" (2 = LOCATION_LOCKSCREEN) at 666 x 313 at 05:47:32.857, i.e. SystemUI built eRadioto's player for the lock-screen host
+    - this MtkSystemUI build differs from stock: KeyguardMediaControllerLog shows visible=true with bypassNotEnabled=false (06:39:55 KEYGUARD, and in SHADE at 06:36:36 / 06:40:23), and location 2 is also used while unlocked. The skin draws its media card through the notification-stack MediaContainerView in both shade and keyguard. On the keyguard that container sits inside the stack that the bypass override hides (previous evidence)
+    - BiometricUnlockLogger: every face pass logs bypass=true (12-13 13:41 onwards); several wakes were power-key fingerprint MODE_WAKE_AND_UNLOCK (04:58, 05:03, 05:12, 05:29:06, 05:43:50, 06:02, 06:15, 06:40:23), which skip the lock screen entirely
+  implication: eRadioto's session reached SystemUI and was placed for the lock-screen host; what hides it is the keyguard notification stack being forced into the doze/hidden state by face bypass. The fingerprint-on-power-key wake-and-unlock is a second confounder for tests (the lock screen is never shown)
+
+- timestamp: 2026-12-14T12:45:00Z
+  checked: git log -p lib/app/bootstrap.dart, pubspec.yaml, android/app/src/main/AndroidManifest.xml (coordinator request: any app change since early builds)
+  found: AudioServiceConfig has had the same channel id 'bg.izk.radio.playback', androidNotificationOngoing false, androidStopForegroundOnPause true and androidResumeOnClick true since e38db8f (walking skeleton); later commits only localised the channel name (d9886c2) and added the icon (d9886c2/675acdc). audio_service ^0.18.19 / just_audio ^0.10.6 / audio_session ^0.2.4 unchanged since e38db8f. Manifest service/receiver/permissions unchanged since e38db8f. audio_service hard-codes IMPORTANCE_LOW + VISIBILITY_PUBLIC (no config knob)
+  implication: nothing in the app's notification/session setup has changed since the builds that showed lock-screen controls on the owner's earlier phones
+
+- timestamp: 2026-12-14T12:50:00Z
+  checked: adb devices after the APK pull attempt
+  found: the Hammer went offline over wireless adb (both transports "offline"); vendor MtkSystemUI.apk could not be pulled for disassembly; no settings were changed on the device
+  implication: remaining confirmation must be done by the owner (commands in the diagnosis)
+
+- timestamp: 2026-12-14T13:05:00Z
+  checked: stock Android 15 emulator differential (AVD Medium_Phone_API_35, google/sdk_gphone64_arm64 AE3A.240806.036, no face unlock), same release APK the owner used (build/app/outputs/flutter-apk/app-release.apk, built 2026-12-14 06:18, versionCode 1, target 36)
+  found: |
+    tapped Радио 1 -> media_session bg.izk.radio active=true, PLAYING(3), actions=3669711, custom action Stop (identical to the Hammer's MediaTimeout log)
+    KEYCODE_SLEEP then KEYCODE_WAKEUP with the keyguard enabled -> isKeyguardShowing=true; KeyguardMediaController visible=true, bypassController.bypassEnabled=false, MediaContainerView VISIBLE 42,0-1038,483; carousel location 2; hardDozeAmountOverrideSource n/a
+    screenshot: the lock screen shows the eRadioto player (radio icon, "Радио 1", "DURAN DURAN - NOTORIOUS", Pause button, Stop square) above the other notifications
+  implication: positive control. The current app build produces lock-screen media controls on stock Android 15 when face bypass is not active. The only relevant difference on the Hammer is bypassEnabled=true (plus the vendor skin hosting the card in the notification stack)
+
+### Eliminated (re-check)
+
+- hypothesis: Settings.Secure.media_controls_lock_screen off is what hides the lock-screen player on the Hammer
+  evidence: owner saw no change with null (default on), 1 or 0 (test 78); SystemUI placed the player at LOCATION_LOCKSCREEN at 05:47:32 while PLAYING, so the setting allowed it then. It is now 0 (left by the owner) and must be restored, but it is not the root cause
+  timestamp: 2026-12-14T12:40:00Z
+
+- hypothesis: something app-side changed since the builds that showed lock-screen controls (channel importance, AudioServiceConfig, plugin versions, manifest)
+  evidence: git log -p shows AudioServiceConfig channel id and flags, plugin versions and manifest service/receiver entries unchanged since e38db8f; audio_service hard-codes IMPORTANCE_LOW + VISIBILITY_PUBLIC; the same APK shows lock-screen controls on stock Android 15
+  timestamp: 2026-12-14T13:05:00Z
+
+- hypothesis: SystemUI on the Hammer rejects or never builds eRadioto's player (session/token/actions/active state)
+  evidence: MediaCarouselCtlrLog "add player ... active: true" for every playback; MediaView "location -1 -> 2, 666 x 313" on the keyguard at 05:47:32; the shade card works (UAT 3)
+  timestamp: 2026-12-14T12:40:00Z
+
+### Current Focus (re-check, final)
+
+bug_class: Bohrbug (deterministic, device-configuration dependent)
+reasoning_checkpoint:
+  hypothesis: "On the Hammer Iron 6 the lock-screen media player (and every lock-screen notification) is hidden because face unlock is enrolled and 'face unlock skips the lock screen' is on by default (face_unlock_dismisses_keyguard unset -> config_faceAuthDismissesKeyguard=true), so KeyguardBypassController.bypassEnabled=true. AOSP 15 then forces the keyguard notification stack into the dozed/hidden state (NotificationWakeUpCoordinator 'Override: bypass (keyguard)'), and this skin draws the media card inside that stack's MediaContainerView"
+  confirming_evidence:
+    - "Live SystemUI dump on the Hammer: KeyguardMediaController bypassController.bypassEnabled=true; DeviceEntryFaceAuthRepositoryImpl lockscreenBypassEnabled=true, mFaceEnrolled=true; NotificationWakeUpCoordinator hardDozeAmountOverrideSource='Override: bypass (keyguard)', mNotificationsVisible=false; an AccuWeather notification row is INVISIBLE/alpha 0 the same way"
+    - "Resource lookup on the Hammer: config_faceAuthDismissesKeyguard=true, config_face_unlock_bypass_override=0; setting face_unlock_dismisses_keyguard never written"
+    - "AOSP android15-release source: NotificationWakeUpCoordinator.overrideDozeAmountIfBypass() :487-496; KeyguardMediaController.refreshMediaPosition :194-201; MediaHierarchyManager.calculateLocation :1204-1224"
+    - "BiometricUnlockLogger logs bypass=true on every face pass from 12-13 13:41 on"
+    - "Control: another music player also has no lock-screen controls on this phone; the same eRadioto APK shows full lock-screen controls on stock Android 15 (emulator screenshot)"
+    - "Owner's own words in test 78: 'there was no notification' on the lock screen, i.e. the whole notification stack is hidden, not just media"
+  falsification_test: "With face_unlock_dismisses_keyguard=0 (or the face model removed) and media_controls_lock_screen=1, SystemUI dump shows bypassEnabled=false and no 'bypass (keyguard)' override. If the lock screen (woken without the enrolled finger) then shows other apps' notifications and another player's controls but still no eRadioto player, the hypothesis is wrong and it is an app bug"
+  fix_rationale: "No app change can override keyguard bypass: the hiding happens in SystemUI after eRadioto's player has been built and placed for the lock-screen host. The remedy is a device setting (turn off 'Skip lock screen' for face unlock, or don't enrol face) plus restoring media_controls_lock_screen"
+  blind_spots: "The MtkSystemUI APK could not be disassembled (device dropped off adb), so the vendor's exact KeyguardMediaController/MediaHierarchyManager changes are inferred from logs (visible=true with bypass on; location 2 also in SHADE). Not yet observed on the Hammer with bypass off. The owner may not find a 'Skip lock screen' toggle in this skin's Settings UI (adb command provided)"
+  candidate_causes:
+    - "config (device): face unlock enrolled + face_unlock_dismisses_keyguard default true -> bypass hides the keyguard notification stack and media (CONFIRMED by live dump)"
+    - "config (device): media_controls_lock_screen=0 (currently set; left by test 78) - independent gate, must be reset; not the original cause"
+    - "environment (device/test procedure): fingerprint sensor in the power key -> MODE_WAKE_AND_UNLOCK skips the lock screen entirely when woken with an enrolled finger (logged 8 times this morning)"
+    - "environment: vendor MtkSystemUI fork hosts the media card in the notification-stack MediaContainerView (location 2 also in SHADE)"
+    - "code (app): AudioServiceConfig / channel importance / visibility / session (eliminated: unchanged since e38db8f, works on stock Android 15)"
+  and_gate: "no for the original symptom - bypass alone is sufficient (it hides the entire keyguard notification stack for every app). For the re-test, two other conditions must also be cleared or they will reproduce the symptom independently: media_controls_lock_screen must be back to 1/unset, and the phone must be woken without an enrolled finger on the power key"
+next_action: return ROOT CAUSE FOUND to the caller; owner confirms with the adb steps below
+
+### Resolution (re-check)
+
+root_cause: "Device configuration, not app code. On the Hammer Iron 6 a face-unlock model is enrolled and 'face unlock skips the lock screen' is on by default (Settings.Secure.face_unlock_dismisses_keyguard unset -> framework config_faceAuthDismissesKeyguard=true), so SystemUI's KeyguardBypassController.bypassEnabled=true. With bypass on, Android 15 SystemUI forces the lock-screen notification stack into its dozed/hidden state (NotificationWakeUpCoordinator 'Override: bypass (keyguard)'; observed live) and keeps media off the keyguard. This MediaTek skin draws the media card inside that notification stack, so on the lock screen there is neither eRadioto's player nor any other notification, for every app. media_controls_lock_screen does not matter while bypass is on, which is why null/1/0 changed nothing. Earlier phones (and stock Android 15) show eRadioto's lock-screen controls because bypass is not active there; the app's notification/session setup has not changed since the walking skeleton."
+contributing: "media_controls_lock_screen is currently 0 (left by test 78) and would hide the player even with bypass off; waking the phone with an enrolled finger on the power-key sensor (MODE_WAKE_AND_UNLOCK) skips the lock screen entirely, which can make a re-test look like a failure"
+confidence: "high: bypass state and the 'bypass (keyguard)' override observed directly in SystemUI on the device, matching AOSP 15 source; positive control on stock Android 15 with the same APK; negative control (another player) on the Hammer. Not yet observed with bypass turned off on the Hammer"
+fix: "(diagnosis only) none in app code"
+verification: ""
 files_changed: []
