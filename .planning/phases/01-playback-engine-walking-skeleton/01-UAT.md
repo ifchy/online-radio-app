@@ -1,16 +1,16 @@
 ---
-status: diagnosed
+status: partial
 phase: 01-playback-engine-walking-skeleton
-source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md, 01-06-SUMMARY.md, 01-07-SUMMARY.md, 01-08-SUMMARY.md, 01-09-SUMMARY.md, 01-10-SUMMARY.md, 01-11-SUMMARY.md, 01-12-SUMMARY.md, 01-13-SUMMARY.md, 01-VERIFICATION.md]
+source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md, 01-06-SUMMARY.md, 01-07-SUMMARY.md, 01-08-SUMMARY.md, 01-09-SUMMARY.md, 01-10-SUMMARY.md, 01-11-SUMMARY.md, 01-12-SUMMARY.md, 01-13-SUMMARY.md, 01-14-SUMMARY.md, 01-15-SUMMARY.md, 01-16-SUMMARY.md, 01-VERIFICATION.md]
 mode: mvp
 started: 2026-11-28T18:10:18Z
-updated: 2026-11-28T21:17:09Z
+updated: 2026-12-14T04:46:02Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-[testing complete]
+[testing paused — 2 items outstanding (tests 8, 14 blocked: no headset hardware)]
 
 ## Tests
 
@@ -499,11 +499,51 @@ result: issue
 reported: "Coverage check (goal-backward, by Claude): the outcome holds on the owner phone for start, background playback, network recovery, budgets, calls and resume (tests 1,2,4,5,9-13,15,16 pass), but is not fully met while G-01-3 (no lock-screen controls), G-01-6 (now-playing shows artist only and misses the song in progress), G-01-7 (no status-bar icon) and verification gap CR-01 stay open. No separate gap: covered by those entries."
 severity: major
 
+<!-- Re-test round 2026-12-14 after gap plans 01-14..01-16 (owner chose re-test over restart). Tests 8 and 14 stay blocked (no headset hardware). -->
+
+### 75. Re-test G-01-6: now-playing right away, artist and title
+expected: Release build. Start Радио 1 or БГ Радио in the middle of a song. Within about a second of audio starting, the notification shade, the lock-screen card (where shown) and the mini-player show 'Artist - Title' in correct Cyrillic under the station name, and the title stays the station name. Switch to Хоризонт (HLS): the previous song disappears at once and Хоризонт shows only the station name.
+result: pass
+
+### 76. Re-test CR-02: pressing Play during a call
+expected: Release build. (1) Stop eRadioto, start a phone call, tap БГ Радио in the app: no radio audio during the call, 'На пауза' in the mini-player and notification, nothing starts 10 s later or after. (2) Hang up and press Play in the mini-player or notification: it plays within about 3 s. (3) While it plays, take a second call, then hang up: it goes quiet for the call and comes back by itself. (Bluetooth/car PLAY during a call and the 5-min headset resume are part of the hardware checks in tests 8/14; skip them if you have no headset.)
+result: issue
+reported: "it is a pass on (1) and (3), but (2) cannot be executed 100%  as there is no notificaion, but using the mini player works as expected"
+severity: minor
+
+### 77. Re-test: switching station during a call (Resume after hang-up)
+expected: While a station plays, take a call, tap a different station during the call, then hang up. No audio during the call; the mini-player and notification show the NEW station as 'Прекъснато'; after hang-up the new station plays by itself within about 3 s.
+result: pass
+
+### 78. Re-check G-01-3: lock-screen media controls
+expected: On the Hammer Iron 6 run adb shell settings get secure media_controls_lock_screen (0 = off) and turn on 'Show media on lock screen'; make sure face unlock doesn't skip the lock screen. If you can, also try a near-stock Android 13-15 phone. Lock-screen pause/play/stop work wherever other players show lock-screen controls. (No code fix is pending; this confirms the device-setting diagnosis.)
+result: issue
+reported: "adb shell settings get secure media_controls_lock_screen returned null in the beginning, i set it to 1 and then to 0, both cases there was no notification even though show media on lock screen is turned on"
+severity: major
+gap: G-01-3 (re-check; no new gap)
+
+### 79. Android 8.0 (API 26) install, replaces test 17
+expected: On an Android 8.0 emulator run flutter run --release and tap БГ Радио: the app installs, launches and plays. After the PR is open, CI job release-apk-checks is green and its log shows minSdkVersion:'26' / targetSdkVersion:'36'.
+result: pass
+
+### 80. TalkBack (untested part of test 7)
+expected: Phone in Bulgarian, TalkBack on. Every mini-player control (Пауза/Пусни, Стоп) and every station tile is announced with a label, and each state change (Свързване…, Свързано/playing, На пауза, Повторно свързване…, Прекъснато) is spoken.
+result: pass
+
+### 81. 60 min screen-off on Xiaomi and Samsung, plus FGS video
+expected: On a Xiaomi and a Samsung phone, on Wi-Fi and on 4G: start a station, lock the screen, leave it 60 min. No dropout and Android doesn't kill it. Also record the short background-playback video for the Play Console foreground-service declaration.
+result: pass
+
+### 82. Owner review: official streams and release diagnostics
+expected: Give a disposition for each: (a) every shipped stream URL is the station's own official, publicly offered stream; (b) the 50-entry in-memory diagnostics log stays in release builds (accept), or gate RadioAudioHandler._log behind !kReleaseMode (fix).
+result: pass
+note: "Owner disposition 2026-12-14: (a) yes, every shipped stream URL is the station's own official, publicly offered stream; (b) keep the 50-entry in-memory diagnostics log in release builds (accepted)."
+
 ## Summary
 
-total: 74
-passed: 67
-issues: 4
+total: 82
+passed: 73
+issues: 6
 pending: 0
 skipped: 1
 blocked: 2
@@ -513,7 +553,7 @@ blocked: 2
 ```yaml
 - gap_id: G-01-3
   truth: "Lock the screen. Pause, play and stop from the lock screen and the notification. Each works. After Stop the notification disappears."
-  status: device_check_pending
+  status: failed
   reason: "User reported: control from notification works as expected but there is no contols on the lock screen, it is running on android 15, the phone is hammer iron 6"
   severity: major
   test: 3
@@ -524,10 +564,13 @@ blocked: 2
   missing: []
   disposition: "no code fix; confirm on device"
   recheck: "adb shell settings get secure media_controls_lock_screen (0 means off; enable 'Show media on lock screen'); check face unlock does not skip the lock screen; re-test on a near-stock Android 13-15 phone. Reopen as an app bug if another player shows lock-screen controls on the Hammer and eRadioto does not."
+  recheck_result: "2026-12-14 test 78: adb shell settings get secure media_controls_lock_screen returned null in the beginning, i set it to 1 and then to 0, both cases there was no notification even though show media on lock screen is turned on. Not yet re-tested on a near-stock phone."
   debug_session: .planning/debug/lock-screen-media-controls-missing.md
 - gap_id: G-01-6
   truth: "Now-playing artist and title show in correct Cyrillic in the notification and appear right after playback starts, without waiting for the next song (01-08 D5)."
-  status: failed
+  status: resolved
+  resolved_by: 01-15-PLAN.md
+  resolved_at: 2026-12-14
   reason: "User reported: pass, with a minor issue only artist name is displayed in the notification and the info does not appear if the playing begins midsong and will appear only after a new song begins"
   severity: minor
   test: 6
@@ -563,4 +606,13 @@ blocked: 2
   resolved_at: 2026-11-28
   corrected_truth: "On Android 11+, the media card in the shade (and on the lock screen where shown) shows the white eRadioto radio, not a square. The status-bar icon is only expected on Android 10 and below."
   debug_session: .planning/debug/status-bar-icon-missing.md
+- gap_id: G-01-76
+  truth: "After Play is pressed during a call from Stop (focus refused, Paused), the notification shows the station with 'На пауза' and its Play restarts the station after hang-up (CR-02, 01-16)."
+  status: failed
+  reason: "User reported: it is a pass on (1) and (3), but (2) cannot be executed 100%  as there is no notificaion, but using the mini player works as expected"
+  severity: minor
+  test: 76
+  notes: "Steps (1) and (3) pass. During/after the refused start there is no notification, so Play from the notification cannot be tested; Play from the mini-player after hang-up works."
+  artifacts: []
+  missing: []
 ```
