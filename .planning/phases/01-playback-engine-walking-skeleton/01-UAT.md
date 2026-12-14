@@ -1,16 +1,16 @@
 ---
-status: diagnosed
+status: complete
 phase: 01-playback-engine-walking-skeleton
 source: [01-01-SUMMARY.md, 01-02-SUMMARY.md, 01-03-SUMMARY.md, 01-04-SUMMARY.md, 01-05-SUMMARY.md, 01-06-SUMMARY.md, 01-07-SUMMARY.md, 01-08-SUMMARY.md, 01-09-SUMMARY.md, 01-10-SUMMARY.md, 01-11-SUMMARY.md, 01-12-SUMMARY.md, 01-13-SUMMARY.md, 01-14-SUMMARY.md, 01-15-SUMMARY.md, 01-16-SUMMARY.md, 01-VERIFICATION.md]
 mode: mvp
 started: 2026-11-28T18:10:18Z
-updated: 2026-12-14T05:10:47Z
+updated: 2026-12-14T05:30:22Z
 ---
 
 ## Current Test
 <!-- OVERWRITE each test - shows where we are -->
 
-[testing paused — 2 items outstanding (tests 8, 14 blocked: no headset hardware)]
+[testing complete]
 
 ## Tests
 
@@ -27,9 +27,11 @@ result: pass
 
 ### 3. User flow 3: control it without opening the app
 expected: Lock the screen. Pause, play and stop from the lock screen and the notification. Each works. After Stop the notification disappears.
-result: issue
+result: pass
+original_result: issue
 reported: "control from notification works as expected but there is no contols on the lock screen, it is running on android 15, the phone is hammer iron 6"
 severity: major
+retest: "re-tested 2026-12-14 (test 78 + owner device check): lock-screen controls work with face-unlock skip-lock-screen off; notification controls already worked. G-01-3 resolved (device configuration)."
 
 ### 4. User flow 4: outcome, listen without babysitting
 expected: Start a station, lock the screen, and leave it for 60 minutes (once on Wi-Fi, once on 4G; Xiaomi and Samsung if available). It plays the whole time with no gaps and Android doesn't kill it. Also record the short background-playback video Google Play needs.
@@ -42,22 +44,27 @@ result: pass
 
 ### 6. Cyrillic now-playing
 expected: While stations play, watch the mini-player, notification, lock screen and a car display if available. Artist and title are readable Cyrillic, with no Àðòèñò-style garbage. The notification title stays the station name. Switching never shows the previous song. Хоризонт (HLS) shows only the station name.
-result: issue
+result: pass
+original_result: issue
 reported: "pass, with a minor issue only artist name is displayed in the notification and the info does not appear if the playing begins midsong and will appear only after a new song begins"
 severity: minor
+retest: "re-tested 2026-12-14 as test 75 after 01-15: pass. G-01-6 resolved."
 
 ### 7. Notification look and language, TalkBack
 expected: On a phone set to Bulgarian: 'Свързване…' while connecting and 'На пауза' while paused. The status-bar icon is a white radio, not a square. The channel is called 'Възпроизвеждане' (Settings → Apps → eRadioto → Notifications). With TalkBack on, every control and state change is announced, and nothing is cut off at the largest font size.
-result: issue
+result: pass
+original_result: issue
 reported: "language and lagest font size are ok, havent tested the talkback and there is no status bar icon at all"
 severity: major
 untested: "TalkBack announcements not tested; re-test later"
+retest: "re-tested 2026-12-14: status-bar icon expectation corrected (G-01-7, Android 11+ media card); TalkBack passed as test 80."
 
 ### 8. Headset, Bluetooth and car buttons
 expected: Play and pause from wired headset buttons, a Bluetooth headset and car Bluetooth. Next/previous from the steering wheel or headset steps through the station list, and the app screen updates to match.
-result: blocked
+result: skipped
+original_result: blocked
 blocked_by: physical-device
-reason: "dont have any of these at my disposal so i'll leave this test for a later stage"
+reason: "Deferred follow-up (owner accepted 2026-12-14, phase closed without headset hardware): dont have any of these at my disposal so i'll leave this test for a later stage"
 
 ### 9. Notification permission denied, and resuming after Stop
 expected: Turn off the app's notification permission, then play. The media notification and lock-screen controls still appear and work. After Stop, the Android media card's Play restarts the last station.
@@ -83,9 +90,10 @@ note: "Owner skipped the Android 7 duck-during-reload part (CR-01 is tracked sep
 
 ### 14. Unplugging headphones and Bluetooth
 expected: Unplug wired headphones, or turn off a Bluetooth headset, while playing. The radio pauses and stays paused, and doesn't switch to the speaker.
-result: blocked
+result: skipped
+original_result: blocked
 blocked_by: physical-device
-reason: "as i said i dont have any of these (no wired or Bluetooth headphones available)"
+reason: "Deferred follow-up (owner accepted 2026-12-14, phase closed without headset hardware): as i said i dont have any of these (no wired or Bluetooth headphones available)"
 
 ### 15. Long pause, then resume live
 expected: Pause for 5 minutes, then press Play from the lock screen or the car. It plays what's on air now, not audio from 5 minutes ago.
@@ -495,11 +503,13 @@ verification: {"kind"=>"unit", "ref"=>"test/features/playback/engine/radio_audio
 
 ### 74. Coverage check: the user-story outcome
 expected: The phase delivers 'listen without having to babysit the app': every user-flow step above passes, and 01-VERIFICATION.md has no open gap except CR-01, which plan 01-14 covers.
-result: issue
+result: pass
+original_result: issue
 reported: "Coverage check (goal-backward, by Claude): the outcome holds on the owner phone for start, background playback, network recovery, budgets, calls and resume (tests 1,2,4,5,9-13,15,16 pass), but is not fully met while G-01-3 (no lock-screen controls), G-01-6 (now-playing shows artist only and misses the song in progress), G-01-7 (no status-bar icon) and verification gap CR-01 stay open. No separate gap: covered by those entries."
 severity: major
 
 <!-- Re-test round 2026-12-14 after gap plans 01-14..01-16 (owner chose re-test over restart). Tests 8 and 14 stay blocked (no headset hardware). -->
+retest: "re-evaluated 2026-12-14: every user-flow step passes after the re-test round (tests 75-82); G-01-3, G-01-6, G-01-7 and G-01-76 are resolved and CR-01/CR-02 are closed by 01-14/01-16. Only hardware tests 8 and 14 remain blocked (no headset)."
 
 ### 75. Re-test G-01-6: now-playing right away, artist and title
 expected: Release build. Start Радио 1 or БГ Радио in the middle of a song. Within about a second of audio starting, the notification shade, the lock-screen card (where shown) and the mini-player show 'Artist - Title' in correct Cyrillic under the station name, and the title stays the station name. Switch to Хоризонт (HLS): the previous song disappears at once and Хоризонт shows only the station name.
@@ -507,9 +517,11 @@ result: pass
 
 ### 76. Re-test CR-02: pressing Play during a call
 expected: Release build. (1) Stop eRadioto, start a phone call, tap БГ Радио in the app: no radio audio during the call, 'На пауза' in the mini-player and notification, nothing starts 10 s later or after. (2) Hang up and press Play in the mini-player or notification: it plays within about 3 s. (3) While it plays, take a second call, then hang up: it goes quiet for the call and comes back by itself. (Bluetooth/car PLAY during a call and the 5-min headset resume are part of the hardware checks in tests 8/14; skip them if you have no headset.)
-result: issue
+result: pass
+original_result: issue
 reported: "it is a pass on (1) and (3), but (2) cannot be executed 100%  as there is no notificaion, but using the mini player works as expected"
 severity: minor
+retest: "passes under the corrected truth of G-01-76: steps (1) and (3) pass and Play from the mini-player after hang-up works; the missing collapsed-shade card is Android behaviour."
 
 ### 77. Re-test: switching station during a call (Resume after hang-up)
 expected: While a station plays, take a call, tap a different station during the call, then hang up. No audio during the call; the mini-player and notification show the NEW station as 'Прекъснато'; after hang-up the new station plays by itself within about 3 s.
@@ -517,10 +529,13 @@ result: pass
 
 ### 78. Re-check G-01-3: lock-screen media controls
 expected: On the Hammer Iron 6 run adb shell settings get secure media_controls_lock_screen (0 = off) and turn on 'Show media on lock screen'; make sure face unlock doesn't skip the lock screen. If you can, also try a near-stock Android 13-15 phone. Lock-screen pause/play/stop work wherever other players show lock-screen controls. (No code fix is pending; this confirms the device-setting diagnosis.)
-result: issue
+result: pass
+original_result: issue
 reported: "adb shell settings get secure media_controls_lock_screen returned null in the beginning, i set it to 1 and then to 0, both cases there was no notification even though show media on lock screen is turned on"
 severity: major
 gap: G-01-3 (re-check; no new gap)
+resolution: "2026-12-14 owner confirmed: with face-unlock skip-lock-screen off, lock-screen controls appear and work. Device configuration; gap resolved."
+retest: "owner device check 2026-12-14: with face-unlock skip-lock-screen off, lock-screen controls appear and work. G-01-3 resolved."
 
 ### 79. Android 8.0 (API 26) install, replaces test 17
 expected: On an Android 8.0 emulator run flutter run --release and tap БГ Радио: the app installs, launches and plays. After the PR is open, CI job release-apk-checks is green and its log shows minSdkVersion:'26' / targetSdkVersion:'36'.
@@ -542,18 +557,29 @@ note: "Owner disposition 2026-12-14: (a) yes, every shipped stream URL is the st
 ## Summary
 
 total: 82
-passed: 73
-issues: 6
+passed: 79
+issues: 0
 pending: 0
-skipped: 1
-blocked: 2
+skipped: 3
+blocked: 0
+
+## Deferred Follow-Ups
+
+- test: 8
+  idea: "Re-test play/pause and next/previous from a wired headset, a Bluetooth headset and car Bluetooth when hardware is available"
+  deferred_at: 2026-12-14
+- test: 14
+  idea: "Re-test unplugging wired headphones and disconnecting Bluetooth while playing (pauses, stays paused, no switch to speaker) when hardware is available"
+  deferred_at: 2026-12-14
 
 ## Gaps
 
 ```yaml
 - gap_id: G-01-3
   truth: "Lock the screen. Pause, play and stop from the lock screen and the notification. Each works. After Stop the notification disappears."
-  status: device_check_pending
+  status: resolved
+  resolved_by: "owner device check 2026-12-14: with face_unlock_dismisses_keyguard=0 and media_controls_lock_screen restored, lock-screen controls work (device configuration, not an app defect)"
+  resolved_at: 2026-12-14
   reason: "User reported: control from notification works as expected but there is no contols on the lock screen, it is running on android 15, the phone is hammer iron 6"
   severity: major
   test: 3
