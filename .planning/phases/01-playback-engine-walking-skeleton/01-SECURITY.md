@@ -35,7 +35,7 @@ audited_head: 7eb11d5
 | Threat ID | Category | Component | Severity | Disposition | Mitigation | Status |
 |-----------|----------|-----------|----------|-------------|------------|--------|
 | T-01-01 | Tampering | network_security_config.xml (cleartext media) | medium | accept | Official http:// streams; app-owned traffic is HTTPS-only (see AR-01) | closed |
-| T-01-02 | Elevation of Privilege | exported AudioService / MediaButtonReceiver | low | accept | Required by MediaSession; only transport controls (AR-02; see UF-01) | closed |
+| T-01-02 | Elevation of Privilege | exported AudioService / MediaButtonReceiver | low | accept | Required by MediaSession; transport controls (AR-02) and the last-played station name to browse clients (AR-16) | closed |
 | T-01-03 | Information Disclosure | user_agent.dart | low | mitigate | UA carries only name, version and repo URL; exact-string test (user_agent.dart:3-4, http_clients_test.dart) | closed |
 | T-01-04 | DoS (battery) | media_session_mapping.dart / AudioServiceConfig | high | mitigate | Paused/Error/Idle map to playing false; Idle maps to processingState idle; androidStopForegroundOnPause (media_session_mapping.dart:22-31, bootstrap.dart:92) | closed |
 | T-01-SC | Tampering | pub dependencies | high | mitigate | Audited packages at caret versions; pubspec.lock committed (pubspec.yaml:30-66) | closed |
@@ -128,6 +128,7 @@ audited_head: 7eb11d5
 | AR-13 | T-16-07 | Focus diagnostics entries are in memory only, never persisted or sent | Plan 01-16 | 2026-12-13 |
 | AR-14 | T-16-08 | audio_session answers requestAudioFocus synchronously, so no timeout is needed | Plan 01-16 | 2026-12-13 |
 | AR-15 | T-09-03 / T-11-02 | The 50-entry in-memory diagnostics log stays in release builds; never persisted or sent | Owner (ifchy), UAT test 82b | 2026-12-14 |
+| AR-16 | T-01-02 / UF-01 | The exported MediaBrowserService answers `recentRootId` with the last-played station (name and media ID) to any connecting browse client. Only a public station name is disclosed, and only to apps already installed on the device. The same name is already visible in the media notification and lock screen, and to any app with notification-listener access. Restricting callers to an allow-list would break "resume last station" from Bluetooth headsets, car head units and third-party media browsers | Owner (ifchy) | 2026-12-15 |
 
 *Accepted risks do not resurface in future audit runs.*
 
@@ -137,7 +138,7 @@ audited_head: 7eb11d5
 
 | Flag | Source | Severity | Status |
 |------|--------|----------|--------|
-| UF-01: the exported MediaBrowserService answers `recentRootId` with the last-played station (name and media ID) to any connecting browse client (radio_audio_handler.dart:290-299, AndroidManifest.xml:39-47; review IN-05). This contradicts T-01-02's "no data is exposed" | 01-01-SUMMARY Threat Flags | low (Information Disclosure) | **Awaiting owner disposition**: accept as a documented risk or add a register row. Below the `high` block threshold, so not blocking |
+| UF-01: the exported MediaBrowserService answers `recentRootId` with the last-played station (name and media ID) to any connecting browse client (radio_audio_handler.dart:290-299, AndroidManifest.xml:39-47; review IN-05). This contradicts T-01-02's "no data is exposed" | 01-01-SUMMARY Threat Flags | low (Information Disclosure) | **Accepted** by the owner on 2026-12-15 as AR-16 |
 
 ---
 
@@ -167,4 +168,4 @@ audited_head: 7eb11d5
 - [x] `threats_open: 0` confirmed
 - [x] `status: verified` set in frontmatter
 
-**Approval:** verified 2026-12-14 (UF-01 owner disposition pending, non-blocking)
+**Approval:** verified 2026-12-14; UF-01 accepted by the owner as AR-16 on 2026-12-15
