@@ -3,12 +3,11 @@ gsd_state_version: "1.0"
 milestone: v1.0
 current_phase: 2
 current_phase_name: Station Catalogue, Search & Browse
-status: planning
+status: "Phase 1 shipped — PR #7"
 stopped_at: Phase 01 complete, ready to plan Phase 2
-last_updated: "2026-12-14T05:36:38.415Z"
-last_activity: 2026-12-14
-last_activity_desc: Phase 01 complete, transitioned to Phase 2
-state_head: 4de34970c2ef3bd473b2e050371fd3de2239043a
+last_updated: "2026-12-15T05:26:22.682Z"
+last_activity: 2026-12-15
+state_head: a780d1fe8a4e7f61d86790d1bbbbe2f942aeec9f
 progress:
   total_phases: 4
   completed_phases: 1
@@ -30,8 +29,8 @@ See: .planning/PROJECT.md (updated 2026-12-14)
 
 Phase: 2 — Station Catalogue, Search & Browse
 Plan: Not started
-Status: Ready to plan
-Last activity: 2026-12-14 — Phase 01 complete, transitioned to Phase 2
+Status: Phase 1 shipped — PR #7
+Last activity: 2026-12-15
 
 Progress: [███░░░░░░░] 25% (Phase 1 of 4 complete; 16/16 plans)
 
