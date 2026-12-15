@@ -113,7 +113,7 @@ git push origin v0.1.0-rc.1
 workflow**, then pick the branch.
 
 Each run builds a release AAB and a release APK with the same `versionCode`, which is the
-workflow run number. Minimum Android is 7.0 (API 24) and the target is API 36. The run fails if
+workflow run number. Minimum Android is 8.0 (API 26) and the target is API 36. The run fails if
 either file is signed with the debug certificate, if the two files are signed with different
 keys, or if the debug test stations leaked into the release build.
 
@@ -141,8 +141,8 @@ keys, or if the debug test stations leaked into the release build.
 
 ```bash
 keytool -printcert -jarfile app-release.aab
-# APKs for minSdk 24+ carry only v2/v3 signatures, which keytool cannot read. Use apksigner
-# from the Android SDK build-tools instead:
+# APKs with a minSdk of 24 or higher (this app's is 26) carry only v2/v3 signatures, which
+# keytool cannot read. Use apksigner from the Android SDK build-tools instead:
 "$ANDROID_HOME"/build-tools/<version>/apksigner verify --print-certs app-release.apk
 ```
 

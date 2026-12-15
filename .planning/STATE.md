@@ -1,44 +1,44 @@
 ---
 gsd_state_version: "1.0"
 milestone: v1.0
-current_phase: 01
-current_phase_name: Playback Engine & Walking Skeleton
-status: verifying
-stopped_at: Completed 01-13-PLAN.md
-last_updated: "2026-09-25T20:31:18.489Z"
-last_activity: 2026-09-25
-last_activity_desc: Completed 01-13 (audio focus + Wi-Fi lock)
-state_head: 3b04225593874f533d4f57badfa5656b5c3dd59d
+current_phase: 2
+current_phase_name: Station Catalogue, Search & Browse
+status: "Phase 1 shipped — PR #7"
+stopped_at: Phase 01 complete, ready to plan Phase 2
+last_updated: "2026-12-15T05:26:22.682Z"
+last_activity: 2026-12-15
+state_head: a780d1fe8a4e7f61d86790d1bbbbe2f942aeec9f
 progress:
   total_phases: 4
-  completed_phases: 0
-  total_plans: 13
-  completed_plans: 13
+  completed_phases: 1
+  total_plans: 16
+  completed_plans: 16
+  percent: 25
 ---
 
 # Project State
 
 ## Project Reference
 
-See: .planning/PROJECT.md (updated 2026-09-24)
+See: .planning/PROJECT.md (updated 2026-12-14)
 
 **Core value:** Tap the app → hear the last Bulgarian station within ~3 seconds, and playback never stops on its own (screen off, background, network switches, short signal loss).
-**Current focus:** Phase 01 — Playback Engine & Walking Skeleton
+**Current focus:** Phase 2 — Station Catalogue, Search & Browse
 
 ## Current Position
 
-Phase: 01 (Playback Engine & Walking Skeleton) — VERIFYING
-Plan: 13 of 13 — all complete (01-01 to 01-13); end-of-phase verification and the owner's device matrix are next
-Status: Phase complete — ready for verification
-Last activity: 2026-09-25 — Completed 01-13 (audio focus + Wi-Fi lock)
+Phase: 2 — Station Catalogue, Search & Browse
+Plan: Not started
+Status: Phase 1 shipped — PR #7
+Last activity: 2026-12-15
 
-Progress: [██████████] 100% (13/13 plans in Phase 01)
+Progress: [███░░░░░░░] 25% (Phase 1 of 4 complete; 16/16 plans)
 
 ## Performance Metrics
 
 **Velocity:**
 
-- Total plans completed: 0
+- Total plans completed: 16
 - Average duration: -
 - Total execution time: 0.0 hours
 
@@ -46,7 +46,7 @@ Progress: [██████████] 100% (13/13 plans in Phase 01)
 
 | Phase | Plans | Total | Avg/Plan |
 |-------|-------|-------|----------|
-| - | - | - | - |
+| 01 | 16 | - | - |
 
 **Recent Trend:**
 
@@ -72,6 +72,9 @@ Progress: [██████████] 100% (13/13 plans in Phase 01)
 | Phase 01 P11 | 5 min | 2 tasks | 5 files |
 | Phase 01 P12 | 8 min | 2 tasks | 11 files |
 | Phase 01 P13 | 11 min | 2 tasks | 13 files |
+| Phase 01 P14 | 5 min | 3 tasks | 12 files |
+| Phase 01 P15 | 4 min | 2 tasks | 5 files |
+| Phase 01 P16 | 13 min | 3 tasks | 11 files |
 
 ## Accumulated Context
 
@@ -107,12 +110,12 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-07]: ic_stat_radio (notification small icon, Material Symbols radio, Apache-2.0) is in res/raw/keep.xml; any new drawable audio_service looks up by name must be added there too
 - [Phase 01]: [01-07]: audio_service creates the notification channel only once, so its name is fixed by the device language at first run; the owner must reinstall before checking 'Възпроизвеждане'
 - [Phase 01]: [01-07]: first_launch_at is written once in UTC ISO-8601 via SharedPreferencesAsync before AudioService.init; an unreadable value reads as null so startup never fails; firstLaunchAtProvider is overridden in bootstrap
-- [Phase 01]: [01-08]: RadioAudioHandler shows ICY now-playing only for the current generation after its first ready snapshot (_readySeenForGeneration, reset by _nextGeneration); pre-ready titles are dropped, not held, so a stale native title cannot leak
+- [Phase 01]: [01-08, revised by 01-15 for G-01-6]: RadioAudioHandler shows ICY now-playing only for the current generation. The latest title that arrives before the generation's first ready snapshot is held (_pendingIcy) and shown at that snapshot through the same _onIcyTitle/parseIcyTitle path; every generation change discards it. Reason: Media3 1.4.1 delivers the first StreamTitle while still buffering and the servers send it once on connect, so discarding it hid the song in progress until the next song. Stale titles stay blocked by stop-before-load disposal (JustAudioStreamPlayer.load awaits stop() before stamping the generation) plus generation stamps
 - [Phase 01]: [01-08]: _setNowPlaying is the single now-playing write path (dedupe by NowPlaying value, then sameMediaItem); _setNowPlaying(null) clears it on every start/switch, pause, stop and failure; later plans that supersede a load must use _nextGeneration()
-- [Phase 01]: [01-08]: mediaItemFor(..., nowPlaying:) shows the ICY text (artist = artist ?? text, displaySubtitle = text) only while Playing; the title is always the station name; the mini-player reuses its live-region line for the same text via nowPlayingProvider
+- [Phase 01]: [01-08, revised by 01-15 for G-01-6]: mediaItemFor(..., nowPlaying:) shows the ICY text only while Playing, with MediaItem.artist set to the full now-playing text and displaySubtitle mirroring it; the title is always the station name and displayTitle stays unset. Android 13+ media controls, cars and the legacy notification show TITLE + ARTIST and ignore DISPLAY_SUBTITLE without DISPLAY_TITLE. The mini-player reuses its live-region line for the same text via nowPlayingProvider
 - [Phase 01]: [01-09]: Playback runs through the pure PlaybackStateMachine (state_machine.dart, no Flutter/plugin imports); RadioAudioHandler only executes its commands on one serial queue, publishing station, media item and PlaybackState before any command (Pitfall G). New behaviour = a reducer row + a pure test
 - [Phase 01]: [01-09]: Fallback rotation: next resolved candidate, then next stream, a new generation per load, 10 s connect timer per attempt (EngineTimings); a round ends back at the start stream; a station that never played errors after 2 rounds with allStreamsFailed (unsupportedFormat if every failure was a format failure), stopping transport, focus and all timers
-- [Phase 01]: [01-09]: The reducer owns the generation counter (01-08's _nextGeneration is gone); the handler resets _readySeenForGeneration on every generation change. Stale events return the same state with no commands; only UserPlay/UserResume leave Paused, Idle and Error (PLAY-10)
+- [Phase 01]: [01-09]: The reducer owns the generation counter (01-08's _nextGeneration is gone); the handler resets _readySeenForGeneration on every generation change and, since 01-15, discards the held pre-ready ICY title (_pendingIcy). Stale events return the same state with no commands; only UserPlay/UserResume leave Paused, Idle and Error (PLAY-10)
 - [Phase 01]: [01-09]: Headset/car next/previous (MediaButton.next/previous -> skipToNext/skipToPrevious) restart PlayContext.neighbour with the same list, wrapping; single or one-station lists do nothing; not in the notification until Phase 3 (D-12). engine.play(startStreamIndex:) goes through the playFromMediaId extras key 'startStreamIndex' (ints only)
 - [Phase 01]: [01-09]: Until 01-10, a failure or completed while Playing/Buffering is Error(streamUnreachable) in the reducer; 01-10 replaces that row (and the everPlayed round-end row) with Reconnecting from lastWorkingStreamIndex and fills EngineDiagnostics.reconnectAttempt/nextRetryDelay
 - [Phase 01]: [01-10]: Drops, completed and 8 s stalls go to Reconnecting (playing true, FGS kept) with backoff 0/1/2/4/8/15/30 s ±20 % from ReconnectPolicy.delayFor; a retry is Connecting from lastWorkingStreamIndex, then rotates; a failed retry round backs off as the next attempt
@@ -130,6 +133,17 @@ Recent decisions affecting current work:
 - [Phase 01]: [01-13]: EngineState.ducked tracks a duck (0.3); any transition that releases focus while ducked appends SetVolume(1.0), and the resume after a call restores it first (no duckEnd arrives once focus is abandoned)
 - [Phase 01]: [01-13]: The Wi-Fi lock (MethodChannel bg.izk.radio/wifi_lock, WIFI_MODE_FULL_HIGH_PERF, non-reference-counted) is derived in the handler after each transition: held only in Connecting/Playing/Buffering/Reconnecting; the call is awaited only when the value changes so no-command transitions stay synchronous. WifiLockPort is the handler's 7th positional parameter (tests: FakeWifiLockPort)
 - [Phase 01]: [01-13]: onTaskRemoved stops only in Paused/Idle/PlaybackError. The Dart WifiLockChannel treats MissingPluginException as a no-op (engine started without an activity); v1.1 moves the channel into an in-repo plugin
+- [Phase 01]: [01-14]: gainAfterPause outside Interrupted ends a duck in progress (SetVolume(1.0) only) and is otherwise ignored; CR-01 defence in depth
+- [Phase 01]: [01-14]: minSdk 26 (Android 8.0) in Gradle, ci.yml and release.yml badging gates (owner decision 2026-11-29)
+- [Phase 01]: [01-14, superseded by 01-16]: 01-14 deferred engine-owned audio_session activation (REVIEW CR-01 refactor); 01-16 took it for CR-02, because audio_session 0.2.4 stores a refused focus request and answers every later request true
+- [Phase 01]: [01-15]: While Playing, MediaItem.artist = displaySubtitle = full now-playing text (Android TITLE + ARTIST surfaces); displayTitle unset
+- [Phase 01]: [01-15]: Latest pre-ready ICY title per generation held in _pendingIcy, discarded on generation change, replayed through _onIcyTitle at the first ready snapshot before the Playing dispatch (single redraw)
+- [Phase 01]: [01-16]: Owner decision 2026-12-13, "Stay paused": when Android refuses focus (Play during a phone call, from the app, the notification, the media card or a Bluetooth/steering-wheel button) nothing plays; the request is given back at once, the station shows Paused and the user presses Play after the call. No retry loop, waiting state or delayed focus gain
+- [Phase 01]: [01-16]: The engine is the single owner of audio-session activation: JustAudioStreamPlayer runs with handleAudioSessionActivation false; a start that does not own focus issues RequestFocus after Connecting is published (Pitfall G) and resolves only after FocusGranted; FocusDenied reduces like a user pause; EngineState.focusHeld is cleared by every transition that releases focus; only _start requests focus
+- [Phase 01]: [01-16]: On a refusal the handler calls release() inside the RequestFocus command, before any other event is reduced, because audio_session 0.2.4 answers every later request true until the stored request is abandoned; a throwing activate() counts as a refusal
+- [Phase 01]: [01-16, superseded by quick 261213-tmi]: Until 2026-12-13 a user start while Interrupted gave the waiting request back and asked Android again, so during a call it ended Paused (the gain after a call still resumed without a new request, D-11); the owner reversed this rule
+- [Phase 01]: [01-16, owner decision 2026-12-13, quick 261213-tmi]: "Resume after hang-up": a user start while Interrupted (a station tapped in the app or car, playFromMediaId, or headset/Bluetooth/car next or previous) switches to the new station and stays Interrupted. The generation is new; station, context and the clamped startStreamIndex take the pick, and lastWorkingStreamIndex is cleared. The commands are exactly [CancelAllTimers, ClearNowPlaying, StopTransport]; focusHeld stays true, there is no Resolve, Load, RequestFocus or ReleaseFocus, and playing stays true (FGS kept). The call-end gain starts the new station live from its start stream with no focus request (D-11). Play from Idle, Paused or PlaybackError during a call still stays Paused ("Stay paused", CR-02); UserPause and UserStop from Interrupted are unchanged. The reducer row is `_switchWhileInterrupted`
+- [Phase 01]: [01-16]: _nextCandidate and _nextStream clear now-playing (IN-11); JustAudioStreamPlayer ignores play() future errors (WR-07), failures arrive through errorStream or the connect timer
 
 ### Pending Todos
 
@@ -149,6 +163,12 @@ None yet.
   - Display order to confirm: the owner's N-JOY message listed Хоризонт last, but the plan's order (Хоризонт first) was kept.
 - [Phase 2]: Owner hand-curation of stream URLs and native-speaker review of the шльокавица table and search golden tests run alongside development
 
+### Quick Tasks Completed
+
+| # | Description | Date | Commit | Directory |
+|---|-------------|------|--------|-----------|
+| 261213-tmi | Keep resume after hang-up when a station is tapped mid-call (owner decision; supersedes the 01-16 Interrupted-start rule) | 2026-12-13 | 2831476 | [261213-tmi-keep-resume-after-hang-up-when-a-station](./quick/261213-tmi-keep-resume-after-hang-up-when-a-station/) |
+
 ## Deferred Items
 
 Items acknowledged and deferred at milestone close, most recent first:
@@ -159,6 +179,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-09-25T20:31:18.465Z
-Stopped at: Completed 01-13-PLAN.md
+Last session: 2026-12-14T05:36:59Z
+Stopped at: Phase 01 complete, ready to plan Phase 2
 Resume file: None

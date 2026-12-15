@@ -95,6 +95,7 @@ final class EngineState {
     this.lastBuffered,
     this.flowCheckBaseline,
     this.ducked = false,
+    this.focusHeld = false,
   });
 
   /// Nothing loaded, generation 0.
@@ -162,6 +163,11 @@ final class EngineState {
   /// focus is regained after a call.
   final bool ducked;
 
+  /// Whether Android granted the engine's focus request and the engine has
+  /// not abandoned it since. It stays true through a transient loss
+  /// (Interrupted): the request is still registered and the gain arrives.
+  final bool focusHeld;
+
   /// Whether the network is up, as last reported. The budget clock owns the
   /// flag, so the two can never disagree.
   bool get online => budget.online;
@@ -201,6 +207,7 @@ final class EngineState {
     Object? lastBuffered = _unset,
     Object? flowCheckBaseline = _unset,
     bool? ducked,
+    bool? focusHeld,
   }) => EngineState(
     status: status ?? this.status,
     station: identical(station, _unset) ? this.station : station as Station?,
@@ -228,6 +235,7 @@ final class EngineState {
         ? this.flowCheckBaseline
         : flowCheckBaseline as Duration?,
     ducked: ducked ?? this.ducked,
+    focusHeld: focusHeld ?? this.focusHeld,
   );
 
   @override
@@ -426,6 +434,27 @@ final class BecomingNoisy extends EngineEvent {
   String toString() => 'BecomingNoisy';
 }
 
+/// Android granted the [RequestFocus] issued for [generation] (CR-02).
+final class FocusGranted extends EngineEvent {
+  const FocusGranted(this.generation);
+
+  final int generation;
+
+  @override
+  String toString() => 'FocusGranted(gen $generation)';
+}
+
+/// Android refused the [RequestFocus] issued for [generation], or the
+/// request failed (CR-02). The handler has already given it back.
+final class FocusDenied extends EngineEvent {
+  const FocusDenied(this.generation);
+
+  final int generation;
+
+  @override
+  String toString() => 'FocusDenied(gen $generation)';
+}
+
 // ---------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------
@@ -493,7 +522,25 @@ final class Load extends EngineCommand {
   String toString() => 'Load($resolved, gen $generation)';
 }
 
-/// Abandon audio focus (just_audio never does).
+/// Ask Android for audio focus. The answer comes back as [FocusGranted] or
+/// [FocusDenied] stamped with [generation] (CR-02).
+final class RequestFocus extends EngineCommand {
+  const RequestFocus(this.generation);
+
+  final int generation;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RequestFocus && other.generation == generation;
+
+  @override
+  int get hashCode => Object.hash(RequestFocus, generation);
+
+  @override
+  String toString() => 'RequestFocus(gen $generation)';
+}
+
+/// Abandon audio focus (the engine requested it with [RequestFocus]).
 final class ReleaseFocus extends EngineCommand {
   const ReleaseFocus();
 
@@ -643,8 +690,10 @@ final class Transition {
 ///
 /// Rows (RESEARCH Pattern 2 and "Transition rules", ARCHITECTURE Patterns 3
 /// and 4):
-/// - UserPlay from any state: a new session at the live edge; every timer
-///   of the old one is cancelled.
+/// - UserPlay from any state except Interrupted: a new session at the live
+///   edge; every timer of the old one is cancelled. UserPlay while
+///   Interrupted switches the waiting station to the pick and stays
+///   Interrupted.
 /// - Connecting: a failure of the current attempt (resolve failure, player
 ///   failure, a load that completes at once, or the connect timer) moves to
 ///   the next resolved candidate, then to the next stream. When rotation
@@ -676,12 +725,25 @@ final class Transition {
 ///   another media app (permanent loss) or becoming noisy (unplugged
 ///   headphones, Bluetooth gone) is a pause; a navigation prompt ducks the
 ///   volume to [duckVolume] and back.
+/// - Audio focus requests (01-16, CR-02): a start that does not own focus
+///   asks for it first ([RequestFocus]) and resolves only after
+///   [FocusGranted]; [FocusDenied] is Paused like a user pause (owner
+///   decision 2026-12-13: stay paused) and never rotates. A user start
+///   while Interrupted (a station tapped, playFromMediaId, or headset,
+///   Bluetooth or car next or previous) neither releases nor requests
+///   focus: it switches the waiting station under a new generation and
+///   stays Interrupted (playing true, foreground service kept). The gain
+///   after the call starts the pick with the focus it still holds (owner
+///   decision 2026-12-13 "Resume after hang-up", D-11, CR-02). Every
+///   transition that releases focus clears [EngineState.focusHeld], so the
+///   next start asks again.
 /// - UserPause/UserStop from an active state (Interrupted included):
 ///   Paused/Idle, everything stopped, every timer cancelled and focus
 ///   released.
 /// - Guards (PLAY-10): an event stamped with an older generation changes
 ///   nothing, and only UserPlay and UserResume start playback from Paused,
-///   Idle or Error. Exactly two paths start playback without a user
+///   Idle or Error. FocusGranted only continues a start that is waiting for
+///   its own grant. Exactly two paths start playback without a user
 ///   command: Interrupted + gainAfterPause, and Reconnecting + its timer or
 ///   connectivity. (The stall watchdog, connectivity and the flow check
 ///   while Playing or Buffering reload a stream that is already playing;
@@ -701,7 +763,20 @@ class PlaybackStateMachine {
   static const duckVolume = 0.3;
 
   Transition transition(EngineState state, EngineEvent event, DateTime now) =>
-      _restoreVolumeOnRelease(_reduce(state, event, now));
+      _restoreVolumeOnRelease(
+        _forgetFocusOnRelease(_reduce(state, event, now)),
+      );
+
+  /// A release of any kind (pause, stop, error, permanent loss, becoming
+  /// noisy, refusal) ends the grant, so the next start asks Android again
+  /// (CR-02). Kept in one place so no row can release focus and leave
+  /// [EngineState.focusHeld] set.
+  static Transition _forgetFocusOnRelease(Transition t) {
+    if (!t.next.focusHeld || !t.commands.contains(const ReleaseFocus())) {
+      return t;
+    }
+    return Transition(t.next.copyWith(focusHeld: false), t.commands);
+  }
 
   /// Once focus is abandoned no duckEnd can arrive, so a ducked player is
   /// set back to full volume whenever a transition releases focus (pause,
@@ -719,6 +794,14 @@ class PlaybackStateMachine {
     EngineEvent event,
     DateTime now,
   ) => switch (event) {
+    UserPlay(:final station, :final context, :final startStreamIndex)
+        when state.status is Interrupted =>
+      _switchWhileInterrupted(
+        state,
+        station,
+        context: context,
+        startStreamIndex: startStreamIndex,
+      ),
     UserPlay(:final station, :final context, :final startStreamIndex) => _start(
       state,
       station,
@@ -757,6 +840,8 @@ class PlaybackStateMachine {
     // Unplugged headphones or a Bluetooth disconnect: a user-grade pause,
     // never resumed by itself (PLAY-06). Ignored outside an active state.
     BecomingNoisy() => _pause(state),
+    FocusGranted(:final generation) => _focusGranted(state, generation),
+    FocusDenied(:final generation) => _focusDenied(state, generation),
   };
 
   static Transition _unchanged(EngineState state) =>
@@ -802,12 +887,27 @@ class PlaybackStateMachine {
         : state.startStreamIndex;
   }
 
+  /// The stream a start on [station] begins at: [startStreamIndex] when it
+  /// is one of the station's streams, else the first. One rule for every
+  /// start and for a station switched while Interrupted, so a start index
+  /// from outside the app (car extras) can never index out of range
+  /// (T-tmi-01).
+  static int _clampStart(Station station, int startStreamIndex) =>
+      startStreamIndex >= 0 && startStreamIndex < station.streams.length
+      ? startStreamIndex
+      : 0;
+
   /// A new session on [station]: cancel the old session's timers, stop
-  /// whatever plays, clear now-playing and resolve the start stream under a
-  /// new generation. The handler publishes Connecting (playing: true,
-  /// loading) before running these commands, so the foreground service
-  /// starts from the user action (Pitfall G). The retry budget preset is
-  /// kept; its clock starts afresh.
+  /// whatever plays and clear now-playing under a new generation. A start
+  /// that owns audio focus resolves the start stream at once; one that does
+  /// not asks Android first ([RequestFocus]) and resolves only after
+  /// [FocusGranted] (CR-02). A start owns focus when it is held. No user
+  /// start reaches here from Interrupted (see [_switchWhileInterrupted]);
+  /// the call-end gain does, with focus still held, so it requests nothing
+  /// (D-11). The handler has already published Connecting (playing: true,
+  /// loading) before any command runs, so the foreground service starts
+  /// from the user action before Android is asked (Pitfall G). The retry
+  /// budget preset is kept; its clock starts afresh.
   Transition _start(
     EngineState state,
     Station station, {
@@ -816,11 +916,9 @@ class PlaybackStateMachine {
     required DateTime now,
     int? lastWorkingStreamIndex,
   }) {
-    final start =
-        startStreamIndex >= 0 && startStreamIndex < station.streams.length
-        ? startStreamIndex
-        : 0;
+    final start = _clampStart(station, startStreamIndex);
     final generation = state.generation + 1;
+    final ownsFocus = state.focusHeld;
     return Transition(
       EngineState(
         status: PlaybackStatus.connecting(
@@ -836,19 +934,100 @@ class PlaybackStateMachine {
         connectStartedAt: now,
         startStreamIndex: start,
         budget: state.budget.reset(),
-        // Focus is still held (a new station is not a new focus request),
-        // so a duck in progress ends with its duckEnd.
+        // A start that owns focus is not a new focus request, so a duck in
+        // progress ends with its duckEnd (CR-01 covers a gain that arrives
+        // after a release and a new request).
         ducked: state.ducked,
+        focusHeld: ownsFocus,
       ),
       [
         const CancelAllTimers(),
         const StopTransport(),
         const ClearNowPlaying(),
-        StartTimer(TimerKind.connect, timings.connectTimeout, generation),
-        Resolve(station.streams[start], generation),
+        if (ownsFocus) ...[
+          StartTimer(TimerKind.connect, timings.connectTimeout, generation),
+          Resolve(station.streams[start], generation),
+        ] else
+          RequestFocus(generation),
       ],
     );
   }
+
+  /// A station picked while the radio waits out a phone call (a tap in the
+  /// app or the car, or headset, Bluetooth or car next or previous): the
+  /// waiting station becomes the pick and the status stays Interrupted
+  /// (owner decision 2026-12-13, "Resume after hang-up"). The gain after the
+  /// call then starts the pick at the live edge from its start stream
+  /// ([_resumeAfterInterruption], D-11).
+  ///
+  /// Kept, as [_interrupt] keeps them: [EngineState.ducked] (the gain
+  /// restores the volume) and [EngineState.focusHeld] (the call-end gain
+  /// needs no new request). Cleared: the old station's candidates, stream
+  /// that last worked, outage, budget clock, buffered position and flow
+  /// check; the generation is new, so the old station's late events change
+  /// nothing (PLAY-10). Nothing is resolved, loaded or timed and focus is
+  /// neither released nor requested: nothing may play over the call
+  /// (CR-02), and the request audio_session stores is the one the gain
+  /// answers. The pick has never played, so everPlayed is false: if it
+  /// never plays after hang-up it is given up after the dead-on-arrival
+  /// rounds (PLAY-08), like any fresh user start, instead of reconnecting.
+  Transition _switchWhileInterrupted(
+    EngineState state,
+    Station station, {
+    required PlayContext context,
+    required int startStreamIndex,
+  }) {
+    final start = _clampStart(station, startStreamIndex);
+    return Transition(
+      state.copyWith(
+        status: PlaybackStatus.interrupted(station: station),
+        station: station,
+        context: context,
+        generation: state.generation + 1,
+        streamIndex: start,
+        startStreamIndex: start,
+        candidateIndex: 0,
+        candidates: const [],
+        round: 0,
+        lastWorkingStreamIndex: null,
+        everPlayed: false,
+        onlyFormatFailures: true,
+        connectStartedAt: null,
+        budget: state.budget.reset(),
+        attempt: 0,
+        lastBuffered: null,
+        flowCheckBaseline: null,
+      ),
+      _interruptCommands,
+    );
+  }
+
+  /// Whether [generation] is the current start, still Connecting and
+  /// waiting for the answer to its own focus request.
+  static bool _awaitsFocus(EngineState state, int generation) =>
+      generation == state.generation &&
+      state.status is Connecting &&
+      !state.focusHeld;
+
+  /// Android granted the start's focus request: the start goes on with its
+  /// connect timer and the resolve of its start stream (CR-02). A grant of
+  /// an older generation, or one that arrives after a pause, stop or new
+  /// station, changes nothing (PLAY-10).
+  Transition _focusGranted(EngineState state, int generation) {
+    if (!_awaitsFocus(state, generation)) return _unchanged(state);
+    return Transition(state.copyWith(focusHeld: true), [
+      StartTimer(TimerKind.connect, timings.connectTimeout, generation),
+      Resolve(state.currentStream!, generation),
+    ]);
+  }
+
+  /// Android refused the start's focus request (a phone call holds focus):
+  /// Paused like a user pause, with nothing resolved, loaded or timed, so
+  /// the start never enters rotation or reconnect (CR-02, owner decision
+  /// 2026-12-13: stay paused). The user presses Play again after the call.
+  /// A refusal never pauses a station that already plays.
+  Transition _focusDenied(EngineState state, int generation) =>
+      _awaitsFocus(state, generation) ? _pause(state) : _unchanged(state);
 
   /// Resume is a fresh load at the live edge (PLAY-11), never a seek. After
   /// a pause it starts on the stream that last worked; after an error, on the
@@ -1041,7 +1220,11 @@ class PlaybackStateMachine {
   }
 
   /// The current candidate failed: try the stream's next resolved candidate,
-  /// or else the next stream.
+  /// or else the next stream. A same-station fallback clears now-playing, so
+  /// a title replayed at a ready snapshot that never reached Playing (or
+  /// that lost the race against the connect timer) cannot show under the
+  /// next load (IN-11). The handler dedupes, so the clear costs nothing when
+  /// the line is already empty.
   Transition _nextCandidate(
     EngineState state,
     DateTime now, {
@@ -1059,6 +1242,7 @@ class PlaybackStateMachine {
         onlyFormatFailures: state.onlyFormatFailures && formatFailure,
       ),
       [
+        const ClearNowPlaying(),
         StartTimer(TimerKind.connect, timings.connectTimeout, generation),
         Load(state.candidates[next], generation),
       ],
@@ -1069,7 +1253,7 @@ class PlaybackStateMachine {
   /// next one. When rotation reaches its first stream again a round ends: a
   /// station that played before reconnects with backoff (PLAY-07); one that
   /// never played is given up after the last allowed round (PLAY-08,
-  /// T-09-02).
+  /// T-09-02). Like a next-candidate move it clears now-playing (IN-11).
   Transition _nextStream(
     EngineState state,
     DateTime now, {
@@ -1114,6 +1298,7 @@ class PlaybackStateMachine {
       ),
       [
         const StopTransport(),
+        const ClearNowPlaying(),
         InvalidateResolution(failed),
         StartTimer(TimerKind.connect, timings.connectTimeout, generation),
         Resolve(station.streams[nextIndex], generation),
@@ -1347,7 +1532,13 @@ class PlaybackStateMachine {
   /// - transientLoss (a phone call) in Connecting, Playing, Buffering or
   ///   Reconnecting: Interrupted.
   /// - gainAfterPause in Interrupted: a fresh load at the live edge (D-11).
-  ///   Anywhere else it is ignored (PLAY-10).
+  ///   Elsewhere it ends a duck in progress (volume back to 1.0, nothing
+  ///   else) and is otherwise ignored (PLAY-10). CR-01: an activation
+  ///   between a duck and its gain rebuilds audio_session's focus closure
+  ///   with a fresh duck flag, so the duck's end can arrive as a pause-type
+  ///   gain. Since 01-16 the engine activates once per grant, not on every
+  ///   Load, so this needs a release and a new request in between; the row
+  ///   stays as defence in depth.
   /// - permanentLoss (another media app): Paused with focus released, like
   ///   a user pause; no gain ever follows it.
   /// - duckBegin / duckEnd: the volume goes to [duckVolume] and back; the
@@ -1367,6 +1558,8 @@ class PlaybackStateMachine {
     FocusChange.gainAfterPause =>
       state.status is Interrupted
           ? _resumeAfterInterruption(state, now)
+          : state.ducked
+          ? Transition(state.copyWith(ducked: false), const [SetVolume(1.0)])
           : _unchanged(state),
     FocusChange.permanentLoss => _pause(state),
     FocusChange.duckBegin =>
@@ -1391,7 +1584,9 @@ class PlaybackStateMachine {
   /// Nothing but the gain, a user command, a permanent loss or becoming
   /// noisy changes Interrupted: connectivity only records the flag, stale
   /// player events and timers are dropped by the new generation, and no
-  /// retry budget runs, so a call of any length resumes.
+  /// retry budget runs, so a call of any length resumes. A user start
+  /// switches the waiting station and leaves the status Interrupted
+  /// ([_switchWhileInterrupted]).
   Transition _interrupt(EngineState state) => Transition(
     state.copyWith(
       status: PlaybackStatus.interrupted(station: state.station!),
@@ -1403,13 +1598,25 @@ class PlaybackStateMachine {
       attempt: 0,
       flowCheckBaseline: null,
     ),
-    const [CancelAllTimers(), ClearNowPlaying(), StopTransport()],
+    _interruptCommands,
   );
 
+  /// What entering or staying in Interrupted does: every timer cancelled,
+  /// now-playing cleared and the transport stopped, with focus kept. Shared
+  /// by [_interrupt] and [_switchWhileInterrupted] so the two cannot drift.
+  static const _interruptCommands = <EngineCommand>[
+    CancelAllTimers(),
+    ClearNowPlaying(),
+    StopTransport(),
+  ];
+
   /// The call ended: a fresh load at the live edge (PLAY-11) from the stream
-  /// that last worked, as if the user pressed play, but keeping whether the
-  /// station had played (so a later drop reconnects instead of giving up).
-  /// A duck cut short by the call is over: full volume again.
+  /// that last worked, or from the pick's start stream after a station
+  /// switch (the switch clears the stream that last worked), as if the user
+  /// pressed play, but keeping whether the station had played (so a later
+  /// drop reconnects instead of giving up). A duck cut short by the call is
+  /// over: full volume again. Focus is still held, so [_start] requests
+  /// nothing (D-11, CR-02).
   Transition _resumeAfterInterruption(EngineState state, DateTime now) {
     final t = _start(
       state,

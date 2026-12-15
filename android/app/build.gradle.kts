@@ -32,8 +32,10 @@ android {
 
     defaultConfig {
         applicationId = "bg.izk.radio"
-        // 24 is the floor for Flutter 3.47 and audio_session 0.2.x.
-        minSdk = 24
+        // 26 (Android 8.0) by owner decision on 2026-11-29. The stack's own floor is lower
+        // (Flutter 3.47, audio_session 0.2.x: 24), but Android 8.0+ ducks media itself (CR-01)
+        // and Android 7 is neither supported nor tested.
+        minSdk = 26
         // Google Play requires API 36 since 2026-08-31.
         targetSdk = 36
         // Uses the version code from pubspec.yaml, or --build-number (the release

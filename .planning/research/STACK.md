@@ -21,7 +21,7 @@
 | flutter_localizations + ARB | **KEEP** | Use gen-l10n with output into `lib/`. The synthetic `package:flutter_gen` has been removed. |
 | Cached network images | **KEEP** `cached_network_image` 4.x | This is a new major version (Aug 2026, after a 2-year gap), so confidence is MEDIUM. |
 | GitHub Actions, signed AAB | **KEEP** | Current action versions are listed below. Upload key only; Play App Signing holds the app key. |
-| Min/target SDK | **min 24 / target 36 / compile 36** | 24 is the hard floor for Flutter 3.47 and for audio_session. 36 is mandatory for Play submissions since 2026-08-31. |
+| Min/target SDK | **min 26 / target 36 / compile 36** | 24 is the hard floor for Flutter 3.47 and audio_session; the owner chose 26 (Android 8.0) on 2026-11-29, see PROJECT.md Key Decisions. 36 is mandatory for Play submissions since 2026-08-31. |
 | Android 13 notification permission "on first play" | **Not needed for playback** | Media-session notifications are exempt from `POST_NOTIFICATIONS`. Drop the prompt unless the app later posts other kinds of notification. |
 
 ---
@@ -132,7 +132,7 @@ Required manifest pieces, from the audio_service 0.18.19 README (HIGH):
 
 | Setting | Value | Why |
 |---|---|---|
-| `minSdk` | **24** (Android 7.0) | Flutter 3.47's minimum supported API (support for 23 and below is dropped; the template default is 24), and audio_session 0.2.x's `minSdk = 24`. No lower value is achievable on current Flutter. HIGH |
+| `minSdk` | **26** (Android 8.0) | The floor is 24: Flutter 3.47's minimum supported API (support for 23 and below is dropped; the template default is 24), and audio_session 0.2.x's `minSdk = 24`. No lower value is achievable on current Flutter. The owner raised it to 26 on 2026-11-29 (PROJECT.md Key Decisions): Android 8.0+ ducks media itself (CR-01) and Android 7 is not supported. HIGH |
 | `targetSdk` / `compileSdk` | **36** | Google Play requires API 36 for new apps and updates since **2026-08-31** (extension possible until 2026-11-01). The Flutter 3.47 template defaults to 36. HIGH |
 | 16 KB page size | Compliant | The probe AAB's `libflutter.so`, `libapp.so`, `libsqlite3.so`, `libdartjni.so` and `libdatastore_shared_counter.so` all have LOAD alignment ≥ 16 KB (verified by ELF header check). HIGH |
 

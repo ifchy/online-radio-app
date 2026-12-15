@@ -290,20 +290,75 @@ class FakeStreamResolver implements StreamResolver {
   void invalidate(StationStream stream) => invalidated.add(stream);
 }
 
-/// [AudioSessionPort] that counts focus releases and lets tests emit focus
-/// changes and becoming-noisy events. Events are delivered synchronously.
+/// [AudioSessionPort] that models audio_session 0.2.4's focus request
+/// (`AndroidAudioManager.kt:345-388`) and lets tests emit focus changes and
+/// becoming-noisy events. Events are delivered synchronously.
+///
+/// - [activate] stores the request *before* asking Android, and a stored
+///   request is answered `true` without asking again, even after a refusal
+///   (`if (audioFocusRequest != null) return true`). This is the root of
+///   CR-02: a refused request must be given back with [release] before the
+///   next [activate] can really ask Android.
+/// - [release] (abandonAudioFocus) clears the stored request.
+/// - [emitFocus] with [FocusChange.permanentLoss] clears it too: the plugin
+///   abandons the request itself on AUDIOFOCUS_LOSS.
+/// - [grantFocus] is what Android answers a request that reaches it; false
+///   while a phone call holds focus.
 class FakeAudioSessionPort implements AudioSessionPort {
   FakeAudioSessionPort([CallLog? log]) : log = log ?? CallLog();
 
   final CallLog log;
   int releaseCalls = 0;
 
+  /// What Android answers a request that reaches it.
+  bool grantFocus = true;
+
+  /// When non-null, [activate] throws it.
+  Object? activateError;
+
+  /// Runs first in every [activate]; lets a test capture what had been
+  /// published when focus was requested.
+  void Function()? onActivate;
+
+  /// Every [activate] call.
+  int activateCalls = 0;
+
+  /// The [activate] calls that reached Android, i.e. were not answered from
+  /// the stored request.
+  int androidRequests = 0;
+
+  bool _requestCached = false;
+  bool _granted = false;
+
+  /// Whether audio_session stores a focus request (granted or not).
+  bool get requestCached => _requestCached;
+
+  /// Whether the app holds audio focus: a stored request Android granted.
+  bool get holdsFocus => _requestCached && _granted;
+
   final _focusChanges = StreamController<FocusChange>.broadcast(sync: true);
   final _becomingNoisy = StreamController<void>.broadcast(sync: true);
 
   @override
+  Future<bool> activate() async {
+    activateCalls++;
+    log.add('activate');
+    onActivate?.call();
+    final error = activateError;
+    if (error != null) throw error;
+    // audio_session 0.2.4: a stored request answers true without asking.
+    if (_requestCached) return true;
+    _requestCached = true;
+    androidRequests++;
+    _granted = grantFocus;
+    return _granted;
+  }
+
+  @override
   Future<void> release() async {
     releaseCalls++;
+    _requestCached = false;
+    _granted = false;
     log.add('release');
   }
 
@@ -313,8 +368,15 @@ class FakeAudioSessionPort implements AudioSessionPort {
   @override
   Stream<void> get becomingNoisy => _becomingNoisy.stream;
 
-  /// Emits [change] as if Android changed our audio focus.
-  void emitFocus(FocusChange change) => _focusChanges.add(change);
+  /// Emits [change] as if Android changed our audio focus. A permanent loss
+  /// also drops the stored request, as the plugin abandons it itself.
+  void emitFocus(FocusChange change) {
+    if (change == FocusChange.permanentLoss) {
+      _requestCached = false;
+      _granted = false;
+    }
+    _focusChanges.add(change);
+  }
 
   /// Emits a becoming-noisy event (headphones unplugged, Bluetooth gone).
   void emitNoisy() => _becomingNoisy.add(null);

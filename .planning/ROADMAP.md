@@ -15,7 +15,7 @@ Granularity is coarse, so the work is grouped into 4 phases. The brief's separat
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Playback Engine & Walking Skeleton** - Reliable background live-radio playback of ~5 hard-coded Bulgarian stations, verified on physical phones
+- [x] **Phase 1: Playback Engine & Walking Skeleton** - Reliable background live-radio playback of ~5 hard-coded Bulgarian stations, verified on physical phones (completed 2026-12-14)
 - [ ] **Phase 2: Station Catalogue, Search & Browse** - Curated remotely updatable Bulgarian catalogue, Radio Browser worldwide, script-insensitive search, app shell
 - [ ] **Phase 3: Listening Experience** - Favourites, recents, one-tap resume, now-playing screen, next/prev, sleep timer, share, BG/EN, theme, edge-to-edge
 - [ ] **Phase 4: Hardening, Closed Testing & Store Release** - Error UX, reporting, battery hint, accessibility, performance, closed test from day one, production on Google Play
@@ -24,7 +24,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 ### Phase 1: Playback Engine & Walking Skeleton
 
-**Goal**: A user on a physical Android phone can start a Bulgarian station and it keeps playing on its own through screen-off, background, calls, headphone changes, network switches and dead primary streams. The live edge, correct Cyrillic now-playing and media controls all work.
+**Goal**: As a listener in Bulgaria, I want to start a Bulgarian station on my Android phone and have it keep playing on its own through screen-off, calls, headphone changes, network switches and dead primary streams, with live audio, correct Cyrillic now-playing and working media controls, so that I can listen without having to babysit the app.
 **Mode:** mvp
 **Depends on**: Nothing (first phase)
 **Owner decisions**: ✓ resolved 2026-09-25 — package ID `bg.izk.radio`, app name "eRadioto"
@@ -35,9 +35,9 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. With the screen off, a station plays for 60 minutes on Xiaomi and Samsung phones without dropouts or an OS kill. The user can play, pause and stop from the notification, lock screen, wired headset, Bluetooth headset and car Bluetooth, and this still works with the Android 13+ notification permission denied. After the user stops, the notification disappears and no foreground service or wake-lock remains.
   3. After a Wi-Fi to 4G switch, an airplane-mode toggle or a stream drop, audio comes back at the live edge within about 10 s without the user doing anything. If the primary stream is dead, a fallback stream plays. Retries stop after a bounded budget instead of draining the battery.
   4. A phone call with the screen off pauses the radio, and it resumes after hang-up. Navigation prompts duck the audio. Unplugging headphones or disconnecting Bluetooth pauses it. Resuming after a 5-minute user pause plays live audio, not stale buffer. Nothing restarts playback that the user paused or stopped.
-  5. The app installs on Android 7.0 (minSdk 24) through current Android (target 36). Every PR runs `flutter analyze` and `flutter test` in CI, version tags produce a signed release AAB, and no key or secret exists in the public repo. The first-launch date is stored on the very first run, and no tracking SDK is present.
+  5. The app installs on Android 8.0 (minSdk 26, raised from 24 on 2026-11-29) through current Android (target 36). Every PR runs `flutter analyze` and `flutter test` in CI, version tags produce a signed release AAB, and no key or secret exists in the public repo. The first-launch date is stored on the very first run, and no tracking SDK is present.
 
-**Plans**: 13/13 plans executed (8 waves)
+**Plans**: 16/16 plans executed (11 waves; 01-14, 01-15 and 01-16 are gap closure from UAT and verification)
 
 Plans:
 **Wave 1**
@@ -76,6 +76,18 @@ Plans:
 **Wave 8** *(blocked on Wave 7 completion)*
 
 - [x] 01-13-PLAN.md — Calls, ducking, unplug and other media apps handled like a radio; Wi-Fi lock; Stop leaves nothing running
+
+**Wave 9** *(gap closure, blocked on Wave 8 completion)*
+
+- [x] 01-14-PLAN.md — Android 8.0+ only (minSdk 26, owner decision) in build, CI and release; a reload during a navigation prompt no longer leaves the radio quiet (verification gap CR-01)
+
+**Wave 10** *(gap closure, blocked on Wave 9 completion)*
+
+- [x] 01-15-PLAN.md — Now-playing shows the full "Artist - Title" line, and the song in progress appears at once on a mid-song start (UAT G-01-6)
+
+**Wave 11** *(gap closure, blocked on Wave 10 completion)*
+
+- [x] 01-16-PLAN.md — Play pressed during a phone call stays paused: the engine owns audio-focus activation, a refused request loads nothing and releases focus, so later calls and other apps still pause the radio (verification gap CR-02; IN-11 fold-in)
 
 **UI hint**: yes
 **Notes**: This is the heaviest phase. It holds the explicit playback state machine (including `Interrupted(transient)`), the FGS policy, the stall watchdog, reconnect with backoff and jitter, fallback rotation, the `.pls`/`.m3u` resolver, cp1251 repair, the Wi-Fi lock check, the `PlayContext`/next-prev engine API and the media-ID scheme. `/gsd-plan-phase 1` should run with research (strong flag). Record the unlisted FGS demo video as soon as background playback works, because Play needs it for the declaration in Phase 4. If the phase proves too big for one verified increment, split it with `/gsd-phase --insert` into a skeleton part and a resilience part.
@@ -141,7 +153,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Playback Engine & Walking Skeleton | 13/13 | In Progress|  |
+| 1. Playback Engine & Walking Skeleton | 16/16 | Complete    | 2026-12-14 |
 | 2. Station Catalogue, Search & Browse | 0/TBD | Not started | - |
 | 3. Listening Experience | 0/TBD | Not started | - |
 | 4. Hardening, Closed Testing & Store Release | 0/TBD | Not started | - |

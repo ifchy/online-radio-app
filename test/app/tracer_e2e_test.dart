@@ -100,7 +100,7 @@ void main() {
       expect(statesAtLoad.single.playing, isTrue);
       expect(statesAtLoad.single.processingState, AudioProcessingState.loading);
       expect(itemsAtLoad.single?.title, station.name);
-      expect(log.entries, ['stop', 'load']);
+      expect(log.entries, ['stop', 'activate', 'load']);
       expect(player.lastLoad.uri, station.streams.first.url);
       expect(player.lastLoad.kind, PlayableKind.progressive);
       expect(handler.mediaItem.value?.title, station.name);
@@ -218,6 +218,75 @@ void main() {
       await tester.pump();
       expect(engine.currentStatus, isA<Idle>());
       expect(wifiLock.held, isFalse);
+    },
+  );
+
+  testWidgets(
+    'tapping a station during a phone call plays nothing: Android refuses '
+    'focus, the engine gives it back and the mini-player shows Paused '
+    '(CR-02)',
+    (tester) async {
+      final log = CallLog();
+      final player = FakeStreamPlayer(log);
+      final session = FakeAudioSessionPort(log);
+      final wifiLock = FakeWifiLockPort();
+      final directory = StationDirectory.phase1();
+      final resolver = HttpStreamResolver(
+        MediaHttpClient(
+          MockClient((request) async {
+            fail('Unexpected HTTP request for a progressive stream: $request');
+          }),
+          'eRadioto/test',
+        ),
+        const Clock(),
+      );
+      final strings = EngineStrings.fromLocalizations(
+        lookupAppLocalizations(const Locale('en')),
+      );
+      final handler = RadioAudioHandler(
+        player,
+        session,
+        directory,
+        resolver,
+        strings,
+        FakeConnectivityPort(),
+        wifiLock,
+      );
+      final engine = AudioServiceEngine(handler);
+      final station = directory.byId(StationId.curated('bg-radio'))!;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            audioEngineProvider.overrideWithValue(engine),
+            stationDirectoryProvider.overrideWithValue(directory),
+          ],
+          child: const RadioApp(),
+        ),
+      );
+
+      // A phone call holds audio focus: Android refuses the request.
+      session.grantFocus = false;
+      final tile = find.text(station.name);
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pump();
+
+      expect(player.loads, isEmpty);
+      expect(log.entries, isNot(contains('load')));
+      final activate = log.entries.indexOf('activate');
+      expect(activate, isNonNegative);
+      // The refused request is given back at once (CR-02).
+      expect(log.entries.indexOf('release'), activate + 1);
+      expect(engine.currentStatus, isA<Paused>());
+      expect(find.text('Paused'), findsWidgets);
+      expect(handler.playbackState.value.playing, isFalse);
+      expect(wifiLock.held, isFalse);
+      expect(session.holdsFocus, isFalse);
+
+      await engine.stop();
+      await tester.pump();
+      expect(engine.currentStatus, isA<Idle>());
     },
   );
 }

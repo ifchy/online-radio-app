@@ -371,7 +371,7 @@ void main() {
     }
 
     test('a Cyrillic ICY title shows under the station name on the '
-        'notification, and the engine publishes it', () async {
+        'notification, and the engine publishes it (G-01-6)', () async {
       final handler = noHttpHandler();
       final generation = await startPlaying(handler, direct);
 
@@ -381,7 +381,7 @@ void main() {
       final item = handler.mediaItem.value!;
       expect(item.title, 'direct');
       expect(item.displaySubtitle, 'Артист - Песен');
-      expect(item.artist, 'Артист');
+      expect(item.artist, 'Артист - Песен');
       const expected = NowPlaying(
         artist: 'Артист',
         title: 'Песен',
@@ -391,21 +391,19 @@ void main() {
       expect(await AudioServiceEngine(handler).nowPlaying.first, expected);
     });
 
-    test(
-      'mojibake from a windows-1251 stream is published as Cyrillic',
-      () async {
-        final handler = noHttpHandler();
-        final generation = await startPlaying(handler, cyrillic);
+    test('mojibake from a windows-1251 stream is published as Cyrillic '
+        '(G-01-6)', () async {
+      final handler = noHttpHandler();
+      final generation = await startPlaying(handler, cyrillic);
 
-        player.emitIcy('Àðòèñò - Ïåñåí', generation: generation);
-        await pumpEventQueue();
+      player.emitIcy('Àðòèñò - Ïåñåí', generation: generation);
+      await pumpEventQueue();
 
-        expect(handler.mediaItem.value?.title, 'cyrillic');
-        expect(handler.mediaItem.value?.artist, 'Артист');
-        expect(handler.mediaItem.value?.displaySubtitle, 'Артист - Песен');
-        expect(handler.nowPlaying?.artist, 'Артист');
-      },
-    );
+      expect(handler.mediaItem.value?.title, 'cyrillic');
+      expect(handler.mediaItem.value?.artist, 'Артист - Песен');
+      expect(handler.mediaItem.value?.displaySubtitle, 'Артист - Песен');
+      expect(handler.nowPlaying?.artist, 'Артист');
+    });
 
     test('the charset comes from the stream that is playing: cp1251 repairs '
         'a short mojibake that an auto stream leaves alone', () async {
@@ -467,34 +465,234 @@ void main() {
       });
 
       test(
-        'an ICY title that arrives before the load is ready is ignored',
+        'a title sent before the load is ready (a mid-song start) shows '
+        'in full at ready, in a single notification redraw (G-01-6)',
         () async {
           final handler = noHttpHandler();
           await handler.playFromMediaId(_mediaId(direct));
           final generation = player.lastLoad.generation;
 
-          // The native player can replay the previous source's ICY state
-          // right after a load, stamped with the new generation.
-          player.emitIcy('Стара - Песен', generation: generation);
+          // Media3 delivers the song in progress while still buffering, and the
+          // server sends it only once, on connect.
+          player.emitIcy('Артист - Песен', generation: generation);
           await pumpEventQueue();
+          // Held, not shown yet.
           expect(handler.nowPlaying, isNull);
+          expect(handler.status, isA<Connecting>());
 
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.skip(1).listen(items.add);
+          addTearDown(sub.cancel);
           player.emitSnapshot(
             PlayerProcessingState.ready,
             playing: true,
             generation: generation,
           );
           await pumpEventQueue();
-          expect(handler.status, isA<Playing>());
-          expect(handler.nowPlaying, isNull);
-          expect(handler.mediaItem.value?.displaySubtitle, isNull);
 
-          // After ready, titles of this load are shown.
+          expect(handler.status, isA<Playing>());
+          expect(
+            handler.nowPlaying,
+            const NowPlaying(
+              artist: 'Артист',
+              title: 'Песен',
+              text: 'Артист - Песен',
+            ),
+          );
+          expect(items, hasLength(1));
+          expect(items.single?.title, 'direct');
+          expect(items.single?.artist, 'Артист - Песен');
+          expect(items.single?.displaySubtitle, 'Артист - Песен');
+
+          // After ready, a new title of this load shows at once.
           player.emitIcy('Нова - Песен', generation: generation);
           await pumpEventQueue();
+          expect(handler.mediaItem.value?.artist, 'Нова - Песен');
           expect(handler.mediaItem.value?.displaySubtitle, 'Нова - Песен');
         },
       );
+
+      /// Reports the latest load ready and playing.
+      Future<void> readyNow() async {
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: true,
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+      }
+
+      test('a held pre-ready title is dropped when another station starts '
+          'before ready (G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        player.emitIcy(
+          'Артист - Песен',
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+
+        await handler.playFromMediaId(_mediaId(cyrillic));
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.title, 'cyrillic');
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+      });
+
+      test('a held pre-ready title is dropped by a pause before ready '
+          '(G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        player.emitIcy(
+          'Артист - Песен',
+          generation: player.lastLoad.generation,
+        );
+        await pumpEventQueue();
+
+        await handler.pause();
+        await pumpEventQueue();
+        await handler.play();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+
+        // A title sent at the new generation shows.
+        player.emitIcy('Нова - Песен', generation: player.lastLoad.generation);
+        await pumpEventQueue();
+        expect(handler.mediaItem.value?.artist, 'Нова - Песен');
+      });
+
+      test('a held pre-ready title is dropped when the attempt fails before '
+          'ready and the next attempt loads (G-01-6)', () async {
+        final handler = noHttpHandler();
+        await handler.playFromMediaId(_mediaId(direct));
+        final failed = player.lastLoad.generation;
+        player.emitIcy('Артист - Песен', generation: failed);
+        await pumpEventQueue();
+
+        player.emitFailure(generation: failed);
+        await pumpEventQueue();
+        expect(player.lastLoad.generation, greaterThan(failed));
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
+      });
+
+      test('a pre-ready title stamped with an older generation is never '
+          'shown (G-01-6)', () async {
+        final handler = noHttpHandler();
+        final older = await startPlaying(handler, direct);
+        final emitted = <NowPlaying?>[];
+        final nowSub = handler.nowPlayingStream.listen(emitted.add);
+        addTearDown(nowSub.cancel);
+        final items = <MediaItem?>[];
+        final sub = handler.mediaItem.listen(items.add);
+        addTearDown(sub.cancel);
+
+        await handler.playFromMediaId(_mediaId(cyrillic));
+        expect(handler.status, isA<Connecting>());
+        player.emitIcy('Стара - Песен', generation: older);
+        await pumpEventQueue();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(handler.nowPlaying, isNull);
+        expect(emitted.whereType<NowPlaying>(), isEmpty);
+        for (final item in items) {
+          expect(item?.artist, isNot(contains('Стара')));
+          expect(item?.displaySubtitle, isNot(contains('Стара')));
+        }
+      });
+
+      test(
+        'only the latest pre-ready title is shown at ready (G-01-6)',
+        () async {
+          final handler = noHttpHandler();
+          await handler.playFromMediaId(_mediaId(direct));
+          final generation = player.lastLoad.generation;
+          player.emitIcy('Първа - Песен', generation: generation);
+          player.emitIcy('Втора - Песен', generation: generation);
+          await pumpEventQueue();
+          expect(handler.nowPlaying, isNull);
+
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.skip(1).listen(items.add);
+          addTearDown(sub.cancel);
+          await readyNow();
+
+          expect(handler.nowPlaying?.text, 'Втора - Песен');
+          expect(items, hasLength(1));
+          expect(items.single?.artist, 'Втора - Песен');
+          expect(items.single?.displaySubtitle, 'Втора - Песен');
+        },
+      );
+
+      for (final (label, junk) in [
+        ("'-'", '-'),
+        ('an empty title', ''),
+        ('no title at all', null),
+        ('the station name', 'direct'),
+        ('a URL', 'https://radio.example/live'),
+      ]) {
+        test('$label as the latest pre-ready title leaves no now-playing line '
+            "at ready, never 'null' (G-01-6)", () async {
+          final handler = noHttpHandler();
+          final items = <MediaItem?>[];
+          final sub = handler.mediaItem.listen(items.add);
+          addTearDown(sub.cancel);
+          await handler.playFromMediaId(_mediaId(direct));
+          final generation = player.lastLoad.generation;
+          player.emitIcy('Артист - Песен', generation: generation);
+          player.emitIcy(junk, generation: generation);
+          await pumpEventQueue();
+          await readyNow();
+
+          expect(handler.status, isA<Playing>());
+          expect(handler.nowPlaying, isNull);
+          expect(handler.mediaItem.value?.title, 'direct');
+          expect(handler.mediaItem.value?.artist, isNull);
+          expect(handler.mediaItem.value?.displaySubtitle, isNull);
+          for (final item in items) {
+            expect(item?.artist, isNot(contains('null')));
+            expect(item?.displaySubtitle, isNot(contains('null')));
+          }
+        });
+      }
+
+      test('the held title is used once: a later Buffering then ready '
+          'republishes nothing (G-01-6)', () async {
+        final handler = noHttpHandler();
+        final emitted = <NowPlaying?>[];
+        final nowSub = handler.nowPlayingStream.listen(emitted.add);
+        addTearDown(nowSub.cancel);
+        await handler.playFromMediaId(_mediaId(direct));
+        final generation = player.lastLoad.generation;
+        player.emitIcy('Артист - Песен', generation: generation);
+        await pumpEventQueue();
+        await readyNow();
+        expect(handler.nowPlaying?.text, 'Артист - Песен');
+        final shown = emitted.length;
+
+        player.emitSnapshot(
+          PlayerProcessingState.buffering,
+          playing: true,
+          generation: generation,
+        );
+        await pumpEventQueue();
+        await readyNow();
+
+        expect(handler.status, isA<Playing>());
+        expect(emitted, hasLength(shown));
+        expect(handler.mediaItem.value?.artist, 'Артист - Песен');
+      });
 
       test(
         'the same title delivered twice publishes the media item once',
@@ -729,6 +927,42 @@ void main() {
         async.elapse(const Duration(minutes: 1));
         expect(player.loads, hasLength(2));
         expect(handler.status, isA<Playing>());
+      });
+    });
+
+    test('a title replayed at a ready-but-not-playing snapshot is cleared '
+        'when the connect timer falls back to the next stream (IN-11)', () {
+      fakeAsync((async) {
+        final handler = handlerWith();
+        unawaited(handler.playFromMediaId(_mediaId(deadPrimary)));
+        async.flushMicrotasks();
+        expect(loadedUris(), [dead.url]);
+        final first = player.lastLoad.generation;
+
+        // The held title is replayed at the first ready snapshot, but the
+        // load never starts playing.
+        player.emitIcy('Артист - Песен', generation: first);
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: false,
+          generation: first,
+        );
+        async.flushMicrotasks();
+        expect(handler.status, isA<Connecting>());
+        expect(handler.nowPlaying?.text, 'Артист - Песен');
+
+        async.elapse(const Duration(seconds: 10));
+        expect(loadedUris(), [dead.url, good.url]);
+        expect(handler.nowPlaying, isNull);
+
+        ready(async);
+        expect(
+          handler.status,
+          PlaybackStatus.playing(station: deadPrimary, streamIndex: 1),
+        );
+        expect(handler.nowPlaying, isNull);
+        expect(handler.mediaItem.value?.artist, isNull);
+        expect(handler.mediaItem.value?.displaySubtitle, isNull);
       });
     });
 
@@ -2032,6 +2266,32 @@ void main() {
       });
     });
 
+    test('a reload during a navigation prompt: the prompt end, reported as '
+        'gainAfterPause, restores 1.0 without a new load (CR-01)', () {
+      fakeAsync((async) {
+        final handler = playing(async);
+        focus(async, FocusChange.duckBegin);
+        expect(player.volumes, [0.3]);
+
+        // The stream drops during the prompt; the zero-second retry reloads.
+        // On a device that Load re-activates audio_session, so the prompt's
+        // end is reported as a pause-type gain.
+        player.emitFailure(generation: player.lastLoad.generation);
+        async.elapse(Duration.zero);
+        expect(player.loads, hasLength(2));
+        ready(async);
+        expect(handler.status, isA<Playing>());
+        final stops = player.stopCalls;
+
+        focus(async, FocusChange.gainAfterPause);
+        expect(player.volumes, [0.3, 1.0]);
+        expect(handler.status, isA<Playing>());
+        expect(player.loads, hasLength(2));
+        expect(player.stopCalls, stops);
+        expect(session.releaseCalls, 0);
+      });
+    });
+
     test('pause during a duck restores full volume for the next play', () {
       fakeAsync((async) {
         final handler = playing(async);
@@ -2117,6 +2377,378 @@ void main() {
     });
   });
 
+  group(
+    'audio focus belongs to the engine: Play during a phone call stays '
+    'paused (CR-02, PLAY-05, owner decision 2026-12-13), under fakeAsync',
+    () {
+      final a = Station(
+        id: StationId.debug('focus-a'),
+        name: 'Фокус А',
+        nameLatin: 'Fokus A',
+        streams: [
+          StationStream(
+            url: Uri.parse('https://cr02.example/a-primary.mp3'),
+            kind: StreamKind.progressive,
+          ),
+          StationStream(
+            url: Uri.parse('https://cr02.example/a-fallback.mp3'),
+            kind: StreamKind.progressive,
+          ),
+        ],
+      );
+      final b = Station(
+        id: StationId.debug('focus-b'),
+        name: 'Фокус Б',
+        nameLatin: 'Fokus B',
+        streams: [
+          StationStream(
+            url: Uri.parse('https://cr02.example/b.mp3'),
+            kind: StreamKind.progressive,
+          ),
+        ],
+      );
+      final cr02Directory = StationDirectory([a, b]);
+
+      late FakeStreamResolver resolver;
+
+      /// Built inside the fakeAsync zone; no jitter.
+      RadioAudioHandler handlerWith() {
+        resolver = FakeStreamResolver();
+        final handler = RadioAudioHandler(
+          player,
+          session,
+          cr02Directory,
+          resolver,
+          _english,
+          connectivity,
+          wifiLock,
+          reconnectPolicy: ReconnectPolicy(Random(0), jitter: 0),
+        );
+        addTearDown(handler.dispose);
+        return handler;
+      }
+
+      void ready(FakeAsync async) {
+        player.emitSnapshot(
+          PlayerProcessingState.ready,
+          playing: true,
+          generation: player.lastLoad.generation,
+        );
+        async.flushMicrotasks();
+      }
+
+      void focus(FakeAsync async, FocusChange change) {
+        session.emitFocus(change);
+        async.flushMicrotasks();
+      }
+
+      /// Station a playing (focus granted), started from the list [a, b].
+      RadioAudioHandler playingA(FakeAsync async) {
+        final handler = handlerWith();
+        async.flushMicrotasks();
+        handler.playContext = PlayContext.list([a.id, b.id]);
+        unawaited(handler.playFromMediaId(_mediaId(a)));
+        async.flushMicrotasks();
+        ready(async);
+        expect(handler.status, isA<Playing>());
+        expect(session.holdsFocus, isTrue);
+        return handler;
+      }
+
+      /// Station a tapped in the app while a phone call holds focus.
+      RadioAudioHandler refused(FakeAsync async) {
+        final handler = handlerWith();
+        async.flushMicrotasks();
+        session.grantFocus = false;
+        unawaited(handler.playFromMediaId(_mediaId(a)));
+        async.flushMicrotasks();
+        return handler;
+      }
+
+      test('the fake session answers like audio_session 0.2.4: a refused '
+          'request stays stored and is answered true without asking Android '
+          'until release() (CR-02)', () async {
+        final fake = FakeAudioSessionPort()..grantFocus = false;
+        expect(await fake.activate(), isFalse);
+        expect(fake.androidRequests, 1);
+        expect(fake.requestCached, isTrue);
+        expect(fake.holdsFocus, isFalse);
+
+        // The CR-02 root: the stored refused request answers true.
+        expect(await fake.activate(), isTrue);
+        expect(fake.androidRequests, 1);
+        expect(fake.holdsFocus, isFalse);
+
+        await fake.release();
+        expect(fake.requestCached, isFalse);
+        expect(await fake.activate(), isFalse);
+        expect(fake.androidRequests, 2);
+
+        await fake.release();
+        fake.grantFocus = true;
+        expect(await fake.activate(), isTrue);
+        expect(fake.androidRequests, 3);
+        expect(fake.holdsFocus, isTrue);
+
+        // The plugin abandons the request itself on AUDIOFOCUS_LOSS.
+        fake.emitFocus(FocusChange.permanentLoss);
+        expect(fake.requestCached, isFalse);
+        expect(fake.holdsFocus, isFalse);
+        expect(fake.activateCalls, 4);
+        await fake.close();
+      });
+
+      test(
+        'Play tapped in the app during a call: nothing resolves or loads for '
+        '10 minutes, the request is given back and the station shows Paused '
+        '(CR-02)',
+        () {
+          fakeAsync((async) {
+            final handler = refused(async);
+            expect(handler.status, PlaybackStatus.paused(station: a));
+            expect(player.loads, isEmpty);
+            expect(resolver.resolveCalls, isEmpty);
+            expect(session.androidRequests, 1);
+            expect(session.requestCached, isFalse);
+            expect(session.holdsFocus, isFalse);
+            expect(handler.playbackState.value.playing, isFalse);
+            expect(handler.mediaItem.value?.displaySubtitle, 'Paused');
+            expect(wifiLock.held, isFalse);
+
+            async.elapse(const Duration(minutes: 10));
+            expect(player.loads, isEmpty);
+            expect(resolver.resolveCalls, isEmpty);
+            expect(handler.status, PlaybackStatus.paused(station: a));
+          });
+        },
+      );
+
+      test('after the call, Play asks Android again and plays; the next call '
+          'pauses it and it resumes after hang-up without a new request '
+          '(CR-02, D-11)', () {
+        fakeAsync((async) {
+          final handler = refused(async);
+          session.grantFocus = true;
+          unawaited(handler.play());
+          async.flushMicrotasks();
+          expect(session.androidRequests, 2);
+          expect(player.loads, hasLength(1));
+          ready(async);
+          expect(handler.status, isA<Playing>());
+          expect(session.holdsFocus, isTrue);
+
+          focus(async, FocusChange.transientLoss);
+          expect(handler.status, isA<Interrupted>());
+          async.elapse(const Duration(minutes: 2));
+          focus(async, FocusChange.gainAfterPause);
+          expect(player.loads, hasLength(2));
+          ready(async);
+          expect(handler.status, isA<Playing>());
+          expect(session.androidRequests, 2);
+          expect(session.activateCalls, 2);
+          expect(session.holdsFocus, isTrue);
+        });
+      });
+
+      final entryPoints =
+          <
+            String,
+            (
+              void Function(FakeAsync, RadioAudioHandler),
+              Future<void> Function(RadioAudioHandler),
+              Station,
+            )
+          >{
+            'notification or Bluetooth Play after a pause': (
+              (async, h) {
+                unawaited(h.pause());
+                async.flushMicrotasks();
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'media card or Bluetooth Play after Stop': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'Play after an error': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+                player.onLoad = (_, generation) => scheduleMicrotask(
+                  () => player.emitFailure(generation: generation),
+                );
+                unawaited(h.playFromMediaId(_mediaId(a)));
+                async.flushMicrotasks();
+                player.onLoad = null;
+                expect(h.status, isA<PlaybackError>());
+              },
+              (h) => h.play(),
+              a,
+            ),
+            'headset or car next after Stop': (
+              (async, h) {
+                unawaited(h.stop());
+                async.flushMicrotasks();
+              },
+              (h) => h.skipToNext(),
+              b,
+            ),
+          };
+
+      for (final MapEntry(key: label, value: (before, press, expected))
+          in entryPoints.entries) {
+        test('$label during a call stays paused and loads nothing (CR-02)', () {
+          fakeAsync((async) {
+            final handler = playingA(async);
+            before(async, handler);
+            final loads = player.loads.length;
+            session.grantFocus = false;
+            unawaited(press(handler));
+            async.flushMicrotasks();
+            expect(handler.status, PlaybackStatus.paused(station: expected));
+            expect(player.loads, hasLength(loads));
+            expect(session.holdsFocus, isFalse);
+            expect(session.requestCached, isFalse);
+            expect(handler.playbackState.value.playing, isFalse);
+            expect(wifiLock.held, isFalse);
+            async.elapse(const Duration(minutes: 10));
+            expect(player.loads, hasLength(loads));
+            expect(handler.status, PlaybackStatus.paused(station: expected));
+          });
+        });
+      }
+
+      test('two Play presses in one call, the second while the first request '
+          'is pending, both stay paused: a refused request is never answered '
+          'from the plugin cache (CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          session.grantFocus = false;
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          unawaited(handler.playFromMediaId(_mediaId(b)));
+          async.flushMicrotasks();
+          expect(handler.status, PlaybackStatus.paused(station: b));
+          expect(player.loads, isEmpty);
+          expect(session.androidRequests, 2);
+          expect(session.activateCalls, 2);
+          expect(session.holdsFocus, isFalse);
+          async.elapse(const Duration(minutes: 10));
+          expect(player.loads, isEmpty);
+        });
+      });
+
+      final picks = <String, Future<void> Function(RadioAudioHandler)>{
+        'tapped in the app or the car': (h) => h.playFromMediaId(_mediaId(b)),
+        'headset, Bluetooth or car next': (h) => h.skipToNext(),
+        'headset, Bluetooth or car previous': (h) => h.skipToPrevious(),
+      };
+
+      for (final MapEntry(key: label, value: pick) in picks.entries) {
+        test('a station picked while Interrupted ($label) during a call stays '
+            'Interrupted on the new station with no focus request, then plays '
+            'after hang-up with one load (owner decision 2026-12-13, CR-02, '
+            'D-11)', () {
+          fakeAsync((async) {
+            final handler = playingA(async);
+            focus(async, FocusChange.transientLoss);
+            expect(handler.status, PlaybackStatus.interrupted(station: a));
+
+            // The call holds focus: a request reaching Android is refused.
+            session.grantFocus = false;
+            final activations = session.activateCalls;
+            final releases = session.releaseCalls;
+            final requests = session.androidRequests;
+            final resolves = resolver.resolveCalls.length;
+
+            unawaited(pick(handler));
+            async.flushMicrotasks();
+            expect(handler.status, PlaybackStatus.interrupted(station: b));
+            expect(player.loads, hasLength(1));
+            expect(resolver.resolveCalls, hasLength(resolves));
+            expect(session.activateCalls, activations);
+            expect(session.releaseCalls, releases);
+            expect(session.holdsFocus, isTrue);
+            expect(handler.playbackState.value.playing, isTrue);
+            expect(
+              handler.playbackState.value.processingState,
+              AudioProcessingState.buffering,
+            );
+            expect(handler.mediaItem.value?.id, _mediaId(b));
+            expect(handler.mediaItem.value?.title, b.name);
+            expect(handler.mediaItem.value?.displaySubtitle, 'Interrupted');
+            expect(wifiLock.held, isFalse);
+
+            async.elapse(const Duration(minutes: 10));
+            expect(handler.status, PlaybackStatus.interrupted(station: b));
+            expect(player.loads, hasLength(1));
+
+            focus(async, FocusChange.gainAfterPause);
+            expect(player.loads, hasLength(2));
+            expect(player.lastLoad.uri, b.streams.first.url);
+            expect(session.activateCalls, activations);
+            expect(session.releaseCalls, releases);
+            expect(session.androidRequests, requests);
+
+            ready(async);
+            expect(
+              handler.status,
+              isA<Playing>().having((p) => p.station, 'station', b),
+            );
+            expect(session.holdsFocus, isTrue);
+          });
+        });
+      }
+
+      test('a focus request that throws is handled as a refusal: Paused, '
+          'nothing loads and nothing is held (CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          session.activateError = StateError('platform channel failed');
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          async.flushMicrotasks();
+          expect(handler.status, PlaybackStatus.paused(station: a));
+          expect(player.loads, isEmpty);
+          expect(session.releaseCalls, greaterThanOrEqualTo(1));
+          expect(session.requestCached, isFalse);
+          expect(handler.playbackState.value.playing, isFalse);
+          expect(
+            handler.currentDiagnostics.recentEvents.map((e) => e.message),
+            contains(contains('handled as a refusal')),
+          );
+          async.elapse(const Duration(minutes: 10));
+          expect(player.loads, isEmpty);
+        });
+      });
+
+      test('Android is asked only after Connecting (playing, loading) is '
+          'published, so the foreground service starts from the user action '
+          '(Pitfall G, CR-02)', () {
+        fakeAsync((async) {
+          final handler = handlerWith();
+          async.flushMicrotasks();
+          final statesAtRequest = <PlaybackState>[];
+          session.onActivate = () =>
+              statesAtRequest.add(handler.playbackState.value);
+          unawaited(handler.playFromMediaId(_mediaId(a)));
+          async.flushMicrotasks();
+          expect(statesAtRequest, hasLength(1));
+          expect(statesAtRequest.single.playing, isTrue);
+          expect(
+            statesAtRequest.single.processingState,
+            AudioProcessingState.loading,
+          );
+        });
+      });
+    },
+  );
+
   group('Wi-Fi lock, focus and the foreground service per state (PLAT-03, '
       'PLAT-06, PLAY-01), under fakeAsync', () {
     final first = StationStream(
@@ -2153,11 +2785,9 @@ void main() {
       return handler;
     }
 
-    /// just_audio requests focus when a load starts playing; the engine
-    /// abandons it with release(). Focus is held when the last load came
-    /// after the last release.
-    bool focusHeld() =>
-        log.entries.lastIndexOf('load') > log.entries.lastIndexOf('release');
+    /// The engine requests focus with RequestFocus (loads no longer do) and
+    /// abandons it with release(); the fake session tracks the result.
+    bool focusHeld() => session.holdsFocus;
 
     void ready(FakeAsync async) {
       player.emitSnapshot(
@@ -2286,6 +2916,20 @@ void main() {
               return h;
             },
             isA<PlaybackError>(),
+            false,
+            false,
+            false,
+          ),
+          'Paused after a refused start (CR-02)': (
+            (async) {
+              final h = handlerWith();
+              async.flushMicrotasks();
+              session.grantFocus = false;
+              unawaited(h.playFromMediaId(_mediaId(station)));
+              async.flushMicrotasks();
+              return h;
+            },
+            isA<Paused>(),
             false,
             false,
             false,

@@ -4,21 +4,33 @@ import 'ports.dart';
 
 /// The engine's audio session through audio_session.
 ///
-/// - [release] abandons focus: just_audio requests focus on play but never
-///   abandons it, so the engine must (Pitfall F).
+/// - [activate] requests focus with `setActive(true)` and returns Android's
+///   answer. It is the only focus request in the app: just_audio runs with
+///   session activation off, so a refused request is seen by the engine and
+///   given back at once (CR-02).
+/// - [release] abandons the focus the engine requested with [activate]
+///   (Pitfall F).
 /// - [focusChanges] and [becomingNoisy] come from
 ///   `AudioSession.instance.interruptionEventStream` and
 ///   `becomingNoisyEventStream`. just_audio is built with
 ///   `handleInterruptions: false`, so the engine is their single owner
 ///   (ARCHITECTURE Anti-Pattern 3).
 ///
-/// On API 26+ the system ducks music by itself without telling the app, so
-/// duck events mostly arrive on API 24/25; handling them with a volume
-/// change therefore never ducks twice.
+/// The app's minSdk is 26 (Android 8.0). bootstrap configures the music()
+/// recipe, which sets no will-pause-when-ducked value, so Android ducks the
+/// player itself and normally sends no duck callback. Duck events reach the
+/// app only where the framework leaves ducking to it, and handling them
+/// with a volume change therefore never ducks twice.
 class AudioSessionPortImpl implements AudioSessionPort {
   AudioSessionPortImpl();
 
   static Future<AudioSession> get _session => AudioSession.instance;
+
+  @override
+  Future<bool> activate() async {
+    final session = await _session;
+    return session.setActive(true);
+  }
 
   @override
   Future<void> release() async {
@@ -52,6 +64,10 @@ class AudioSessionPortImpl implements AudioSessionPort {
 /// | LOSS_TRANSIENT_CAN_DUCK       | begin, duck          | duckBegin      |
 /// | GAIN after a pause-type loss  | end, pause           | gainAfterPause |
 /// | GAIN after a duck             | end, duck            | duckEnd        |
+///
+/// After a re-activation between a duck and its gain, the gain arrives as
+/// (end, pause) and maps to gainAfterPause, which the reducer treats as the
+/// duck's end while ducked (CR-01).
 ///
 /// An end of an `unknown` interruption is ignored: after AUDIOFOCUS_LOSS
 /// Android says the app "won't ever receive an AUDIOFOCUS_GAIN", and the
