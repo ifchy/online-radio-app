@@ -154,3 +154,7 @@ node_modules/
 # Personal Claude Code settings only. Do NOT ignore .planning/ (GSD's
 # shared project memory), CLAUDE.md, or the shared .claude/ files.
 .claude/settings.local.json
+
+# GSD per-session bookkeeping (rewritten every session; not project history)
+.gsd/dispatch-isolation-sentinel.json
+.planning/milestone.lock
